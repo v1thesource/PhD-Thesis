@@ -1,0 +1,13 @@
+{
+  "name": "phd-thesis-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Comprehensive E2E Test Suite for PhD Thesis Interactive Dashboard",
+  "main": "run_e2e_tests.mjs",
+  "scripts": {
+    "test": "node run_e2e_tests.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.4.0"
+  }
+}

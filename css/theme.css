@@ -1,0 +1,1214 @@
+/* ==========================================================================
+   PhD Thesis Dashboard: Academic Theme & Accessibility System
+   Author: UI Architecture & Theme Engineer (worker_m1)
+   Supports: High-Contrast Light Mode (:root:not(.dark)) & Obsidian Dark Mode (html.dark)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Theme Variables & Base Color Tokens
+   -------------------------------------------------------------------------- */
+:root {
+  --bg-page: #f8fafc;        /* slate-50 */
+  --bg-main: #f1f5f9;        /* slate-100 */
+  --bg-card: #ffffff;        /* pure white */
+  --bg-card-sub: #f8fafc;    /* slate-50 */
+  --bg-sidebar: #ffffff;
+  --bg-header: #ffffff;
+  --bg-overlay: rgba(15, 23, 42, 0.7);
+
+  --text-primary: #0f172a;   /* slate-900 (WCAG AAA >= 15:1) */
+  --text-secondary: #334155; /* slate-700 (WCAG AAA >= 7:1) */
+  --text-muted: #64748b;     /* slate-500 (WCAG AA >= 4.5:1) */
+  --text-inverse: #ffffff;
+
+  --border-light: #e2e8f0;   /* slate-200 */
+  --border-subtle: #cbd5e1;  /* slate-300 */
+  --border-focus: #0ea5e9;   /* sky-500 */
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  --accent-nuclear: #16a34a; /* green-600 */
+  --accent-zirconia: #0284c7;/* sky-600 */
+  --lattice-bg: #f8fafc;
+}
+
+html.dark {
+  --bg-page: #020617;        /* slate-950 */
+  --bg-main: #020617;        /* slate-950 */
+  --bg-card: #0f172a;        /* slate-900 */
+  --bg-card-sub: #020617;    /* slate-950 */
+  --bg-sidebar: #0f172a;     /* slate-900 */
+  --bg-header: #0f172a;      /* slate-900 */
+  --bg-overlay: rgba(0, 0, 0, 0.85);
+
+  --text-primary: #f8fafc;   /* slate-50 */
+  --text-secondary: #cbd5e1; /* slate-300 */
+  --text-muted: #94a3b8;     /* slate-400 */
+  --text-inverse: #0f172a;
+
+  --border-light: #1e293b;   /* slate-800 */
+  --border-subtle: #334155;  /* slate-700 */
+  --border-focus: #38bdf8;   /* sky-400 */
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+
+  --accent-nuclear: #22c55e; /* green-500 */
+  --accent-zirconia: #0ea5e9;/* sky-500 */
+  --lattice-bg: #020617;
+}
+
+/* --------------------------------------------------------------------------
+   2. Light Mode Overrides (html:not(.dark))
+   -------------------------------------------------------------------------- */
+html:not(.dark) body {
+  background-color: var(--bg-page) !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #sidebar {
+  background-color: var(--bg-sidebar) !important;
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) #sidebar h1 {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #sidebar h2 {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) #sidebar .tab-btn {
+  background-color: transparent !important;
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) #sidebar .tab-btn:hover {
+  background-color: #f1f5f9 !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #sidebar .tab-btn.bg-slate-800,
+html:not(.dark) #sidebar .tab-btn[class*="text-zirconia-500"] {
+  background-color: #f0f9ff !important; /* sky-50 */
+  color: #0369a1 !important; /* sky-700: 5.30:1 on sky-50, 5.58:1 on white */
+  border-left-color: #0369a1 !important;
+}
+
+html:not(.dark) #sidebar div[class*="border-t"] {
+  background-color: #f8fafc !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) #sidebar div[class*="border-t"] div {
+  color: var(--text-secondary) !important;
+}
+
+/* Header */
+html:not(.dark) header {
+  background-color: var(--bg-header) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) header #header-title {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) header #header-subtitle {
+  color: #0369a1 !important; /* sky-700: 5.58:1 on white */
+}
+
+html:not(.dark) header a,
+html:not(.dark) header button {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) header a:hover,
+html:not(.dark) header button:hover {
+  color: var(--text-primary) !important;
+}
+
+/* Main Content Area */
+html:not(.dark) #main-content {
+  background-color: var(--bg-main) !important;
+}
+
+/* Structural Cards, Hero sections & Gradient Containers */
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/50,
+html:not(.dark) .bg-slate-900\/85,
+html:not(.dark) .bg-slate-900\/95,
+html:not(.dark) div[class*="from-slate-900"],
+html:not(.dark) div[class*="from-slate-950"],
+html:not(.dark) div[class*="bg-gradient-"][class*="slate-9"] {
+  background-image: none !important;
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Suppress ambient blur glow in Light Mode */
+html:not(.dark) div[class*="from-slate-900"] > div[class*="blur-3xl"],
+html:not(.dark) div[class*="blur-3xl"] {
+  display: none !important;
+}
+
+html:not(.dark) div[class*="from-slate-900"] h2 {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) div[class*="from-slate-900"] p {
+  color: var(--text-secondary) !important;
+}
+
+/* Hero Card Research Badge */
+html:not(.dark) div[class*="from-slate-900"] span[class*="text-nuclear-400"],
+html:not(.dark) div[class*="from-slate-900"] span[class*="bg-nuclear-500"],
+html:not(.dark) span.bg-nuclear-500\/10 {
+  background-color: #f0fdf4 !important; /* nuclear-50 */
+  border-color: #bbf7d0 !important;    /* nuclear-200 */
+  color: #166534 !important;           /* nuclear-800 -> 8.1:1 on #f0fdf4 */
+}
+
+html:not(.dark) div[class*="from-slate-900"] span[class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: var(--text-secondary) !important;
+}
+
+/* Inner Panels & Sub-containers */
+html:not(.dark) .bg-slate-950,
+html:not(.dark) .bg-slate-950\/40,
+html:not(.dark) .bg-slate-950\/20,
+html:not(.dark) .bg-slate-950\/60,
+html:not(.dark) .bg-slate-950\/80 {
+  background-color: var(--bg-card-sub) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Element Cards in Transmutation */
+html:not(.dark) .element-card {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+html:not(.dark) .element-card:hover {
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .element-card .text-white {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) .element-card .text-slate-400 {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) .element-card .border-t {
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) .element-card div[class*="bg-slate-800"] {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+/* Transmutation explainer box */
+html:not(.dark) #transmutation-explainer {
+  color: var(--text-secondary) !important;
+}
+
+/* Headings and Text across cards */
+html:not(.dark) h3,
+html:not(.dark) h4,
+html:not(.dark) .text-white {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) p.text-slate-300,
+html:not(.dark) ul.text-slate-300,
+html:not(.dark) div.text-slate-300,
+html:not(.dark) span.text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) .text-slate-400 {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-800\/80,
+html:not(.dark) .border-slate-800\/60,
+html:not(.dark) .border-slate-800\/50,
+html:not(.dark) .border-slate-800\/40 {
+  border-color: var(--border-light) !important;
+}
+
+/* Buttons in light mode */
+html:not(.dark) button.bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+html:not(.dark) button.bg-slate-800:hover {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .brouwer-env-btn {
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) .brouwer-env-btn:hover {
+  background-color: #f1f5f9 !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) .brouwer-env-btn.bg-slate-800 {
+  background-color: #f0f9ff !important;
+  color: #0369a1 !important; /* sky-700: 5.30:1 on sky-50 */
+  border-left-color: #0369a1 !important;
+}
+
+/* Scientific Analytics & Subtabs */
+html:not(.dark) .subtab-btn {
+  color: #334155 !important; /* slate-700: 7.5:1 on #f1f5f9 */
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .subtab-btn:not(.bg-slate-800),
+html:not(.dark) .subtab-btn:not(.bg-slate-800) *,
+html:not(.dark) #tab-brouwer .subtab-btn.text-slate-400 {
+  color: #334155 !important;
+}
+
+html:not(.dark) .subtab-btn:hover {
+  background-color: #e2e8f0 !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) .subtab-btn.bg-slate-800 {
+  background-color: #f0f9ff !important;
+  color: #0369a1 !important;
+  border-color: #0284c7 !important;
+}
+
+html:not(.dark) .subtab-btn.bg-slate-800 * {
+  color: #0369a1 !important;
+}
+
+html:not(.dark) #tab-brouwer [class*="text-amber-400"] {
+  color: #b45309 !important; /* amber-700: 5.02:1 on white */
+}
+
+html:not(.dark) #tab-brouwer [class*="text-sky-400"] {
+  color: #0369a1 !important; /* sky-700: 5.93:1 on white */
+}
+
+html:not(.dark) #tab-brouwer [class*="text-emerald-400"] {
+  color: #047857 !important; /* emerald-700: 5.48:1 on white */
+}
+
+html:not(.dark) #tab-brouwer div[class*="bg-slate-800"],
+html:not(.dark) #tab-brouwer span[class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) .edos-phase-btn.bg-slate-800,
+html:not(.dark) .edos-align-btn.bg-slate-800,
+html:not(.dark) .dft-mode-btn.text-slate-400 {
+  background-color: #f1f5f9 !important;
+  color: var(--text-secondary) !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .edos-phase-btn.bg-slate-800:hover,
+html:not(.dark) .edos-align-btn.bg-slate-800:hover,
+html:not(.dark) .dft-mode-btn:hover {
+  background-color: #e2e8f0 !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) .edos-phase-btn.bg-zirconia-600,
+html:not(.dark) .dft-mode-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .edos-align-btn.bg-nuclear-600 {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) #tab-brouwer .bg-slate-950 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #tab-brouwer .bg-slate-900 {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #tab-brouwer .border-slate-800 {
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #tab-brouwer span.text-white,
+html:not(.dark) #tab-brouwer div.text-white,
+html:not(.dark) #tab-brouwer h3.text-white,
+html:not(.dark) #tab-brouwer h4.text-white {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #tab-brouwer .text-slate-400 {
+  color: var(--text-muted) !important;
+}
+
+html:not(.dark) #tab-brouwer .text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) .gallery-tag-btn.bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) .gallery-tag-btn.bg-slate-800:hover {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Inputs and Sliders */
+html:not(.dark) input[type="text"],
+html:not(.dark) input[type="search"] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) input[type="text"]:focus,
+html:not(.dark) input[type="search"]:focus {
+  border-color: #0284c7 !important;
+}
+
+html:not(.dark) input[type="range"] {
+  background-color: #e2e8f0 !important;
+}
+
+html:not(.dark) .defect-checkbox {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Tables */
+html:not(.dark) table thead {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) table thead th {
+  color: #475569 !important;
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) table tbody tr {
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) table tbody td {
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) table tbody td.font-semibold {
+  color: var(--text-primary) !important;
+}
+
+/* 3D Canvas Container Overlays */
+html:not(.dark) #lattice-3d-container {
+  background-color: var(--lattice-bg) !important;
+}
+
+html:not(.dark) div[class*="absolute top-3"] {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-secondary) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+html:not(.dark) div[class*="absolute bottom-3"] {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-secondary) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Gallery cards & Lightbox */
+html:not(.dark) #gallery-grid > div {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+html:not(.dark) #gallery-grid > div:hover {
+  border-color: #0284c7 !important;
+}
+
+html:not(.dark) #gallery-grid .fig-img {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) #gallery-grid div[class*="bg-slate-950"] {
+  background-color: #f8fafc !important;
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) #gallery-grid .fig-tag {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) #gallery-grid .fig-title {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #gallery-grid .fig-desc {
+  color: var(--text-secondary) !important;
+}
+
+html:not(.dark) #lightbox {
+  background-color: var(--bg-overlay) !important;
+}
+
+html:not(.dark) #lightbox > div {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+  box-shadow: var(--shadow-lg);
+}
+
+html:not(.dark) #lightbox div[class*="bg-slate-950"] {
+  background-color: #f8fafc !important;
+  border-color: var(--border-light) !important;
+}
+
+html:not(.dark) #lightbox-title {
+  color: var(--text-primary) !important;
+}
+
+html:not(.dark) #lightbox-desc {
+  color: var(--text-secondary) !important;
+}
+
+/* Total steady state iodine banner */
+html:not(.dark) div[class*="bg-nuclear-500/5"] {
+  background-color: #f0fdf4 !important; /* green-50 */
+  border-color: #bbf7d0 !important; /* green-200 */
+}
+
+html:not(.dark) #total-iodine-mass {
+  color: #15803d !important; /* green-700 */
+}
+
+/* --------------------------------------------------------------------------
+   Light Mode Systematic Accent Color Mapping (WCAG AA >= 4.5:1)
+   -------------------------------------------------------------------------- */
+html:not(.dark) .text-orange-400,
+html:not(.dark) .text-orange-500 {
+  color: #c2410c !important; /* orange-700: 5.18:1 on white */
+}
+
+html:not(.dark) .text-violet-400,
+html:not(.dark) .text-violet-500 {
+  color: #6d28d9 !important; /* violet-700: 7.10:1 on white (AAA) */
+}
+
+html:not(.dark) .text-sky-400,
+html:not(.dark) .text-sky-500,
+html:not(.dark) .text-zirconia-400,
+html:not(.dark) .text-zirconia-500 {
+  color: #0369a1 !important; /* sky-700: 5.93:1 on white, 5.30:1 on sky-50 */
+}
+
+html:not(.dark) .text-emerald-400,
+html:not(.dark) .text-emerald-500 {
+  color: #047857 !important; /* emerald-700: 5.48:1 on white */
+}
+
+html:not(.dark) .text-nuclear-400,
+html:not(.dark) .text-nuclear-500 {
+  color: #047857 !important; /* emerald-700 / nuclear: >= 5.0:1 on white */
+}
+
+html:not(.dark) .text-red-400,
+html:not(.dark) .text-red-500 {
+  color: #b91c1c !important; /* red-700: 6.47:1 on white */
+}
+
+html:not(.dark) .text-yellow-500 {
+  color: #b45309 !important; /* amber-700: 5.02:1 on white */
+}
+
+/* --------------------------------------------------------------------------
+   Badges, Pills & Component Hardening
+   -------------------------------------------------------------------------- */
+html:not(.dark) .bg-slate-850,
+html:not(.dark) span[class*="bg-slate-850"] {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) span.bg-nuclear-500\/10 {
+  background-color: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+  color: #166534 !important;
+}
+
+html:not(.dark) span.bg-zirconia-500\/10,
+html:not(.dark) #lightbox-tag {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important;
+}
+
+html:not(.dark) .gallery-tag-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) button[class*="bg-nuclear-600"] {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Dark Mode Complementary Hardening
+   -------------------------------------------------------------------------- */
+html.dark button[class*="bg-nuclear-600"] {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+html.dark .gallery-tag-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html.dark #sidebar div[class*="border-t"],
+html.dark #sidebar div[class*="border-t"] div,
+html.dark #lightbox div[class*="border-t"],
+html.dark #lightbox div[class*="border-t"] span {
+  color: #94a3b8 !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. KaTeX Mathematical Typography Enhancements
+   -------------------------------------------------------------------------- */
+.katex {
+  font-size: 1.05em !important;
+  line-height: 1.2;
+}
+
+.katex-display {
+  margin: 0.75em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+
+/* High contrast math formulas */
+html:not(.dark) .katex {
+  color: #0f172a !important;
+}
+
+html.dark .katex {
+  color: #f8fafc !important;
+}
+
+/* Math badge pill container */
+.math-formula-box {
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  margin: 0.75rem 0;
+  transition: all 0.2s ease;
+}
+
+html:not(.dark) .math-formula-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+html.dark .math-formula-box {
+  background-color: #020617;
+  border: 1px solid #1e293b;
+  color: #f8fafc;
+}
+
+/* --------------------------------------------------------------------------
+   4. Three.js Canvas Container Resilience
+   -------------------------------------------------------------------------- */
+#lattice-3d-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 384px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#lattice-3d-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Accessible Focus Styles & Utilities
+   -------------------------------------------------------------------------- */
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Smooth theme transition */
+body, aside, header, main, div, button, input {
+  transition-property: background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* --------------------------------------------------------------------------
+   6. Milestone 2: 3D Unit Cell & Phase Stability Diagram System
+   -------------------------------------------------------------------------- */
+#atom-3d-tooltip {
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+
+html:not(.dark) #atom-3d-tooltip {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+html:not(.dark) #atom-3d-tooltip .text-white,
+html:not(.dark) #atom-3d-tooltip [class*="text-slate-200"],
+html:not(.dark) #atom-3d-tooltip [class*="text-slate-300"] {
+  color: #0f172a !important;
+}
+
+html:not(.dark) #atom-3d-tooltip [class*="text-slate-400"] {
+  color: #334155 !important;
+}
+
+html:not(.dark) #atom-3d-tooltip [class*="text-nuclear-400"] {
+  color: #15803d !important;
+}
+
+html:not(.dark) #atom-3d-tooltip [class*="text-orange-400"] {
+  color: #c2410c !important;
+}
+
+html:not(.dark) #atom-3d-tooltip [class*="text-zirconia-400"] {
+  color: #0369a1 !important;
+}
+
+html:not(.dark) #atom-3d-tooltip .border-slate-700\/60 {
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #atom-3d-tooltip .bg-slate-700 {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #atom-3d-tooltip .bg-nuclear-950 {
+  background-color: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #14532d !important;
+}
+
+html:not(.dark) #atom-3d-tooltip .bg-red-950 {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #991b1b !important;
+}
+
+html.dark #atom-3d-tooltip {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Semi-transparent container card overlays in Light Mode */
+html:not(.dark) [class*="bg-slate-900/"],
+html:not(.dark) [class*="bg-slate-950/"] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #e2e8f0 !important;
+  color: var(--text-primary) !important;
+}
+
+/* Polymorph Selector Pills & Sublattice/Volume Buttons */
+html:not(.dark) [id^="pill-phase-"].text-slate-400,
+html:not(.dark) [id^="btn-sublattice-"].text-slate-400,
+html:not(.dark) [id^="btn-volmodel-"].text-slate-400 {
+  color: #334155 !important;
+}
+
+html:not(.dark) [id^="pill-phase-"].bg-zirconia-600,
+html:not(.dark) [id^="btn-sublattice-"].bg-zirconia-600 {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) [id^="btn-volmodel-"].bg-nuclear-600 {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+/* Phase Stability Diagram Container */
+#phase-diagram-container,
+.relative:has(> #phase-diagram-svg),
+div:has(> #phase-diagram-svg) {
+  transition: none !important;
+}
+
+html:not(.dark) #phase-diagram-container,
+html:not(.dark) .relative:has(> #phase-diagram-svg),
+html:not(.dark) div:has(> #phase-diagram-svg) {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Phase Stability SVG Text Labels in Light Mode (WCAG AA >= 4.5:1) */
+html:not(.dark) #phase-diagram-svg text[fill="#a78bfa"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-mono {
+  fill: #6d28d9 !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#38bdf8"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-tet,
+html:not(.dark) #phase-diagram-svg text.phase-svg-pwr {
+  fill: #0369a1 !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#34d399"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-cubic {
+  fill: #15803d !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#fbbf24"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-ortho {
+  fill: #b45309 !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#fb7185"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-cotunnite {
+  fill: #be123c !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#c084fc"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-hex {
+  fill: #7e22ce !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#f59e0b"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-hysteresis {
+  fill: #b45309 !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#94a3b8"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-axis-tick {
+  fill: #334155 !important;
+}
+
+html:not(.dark) #phase-diagram-svg text[fill="#cbd5e1"],
+html:not(.dark) #phase-diagram-svg text.phase-svg-axis-title {
+  fill: #0f172a !important;
+}
+
+/* Phase Boundary Polygons & Strokes in Light Mode */
+html:not(.dark) #phase-diagram-svg polygon[stroke="#8b5cf6"] { stroke: #6d28d9 !important; }
+html:not(.dark) #phase-diagram-svg polygon[stroke="#0ea5e9"] { stroke: #0284c7 !important; }
+html:not(.dark) #phase-diagram-svg polygon[stroke="#10b981"] { stroke: #059669 !important; }
+html:not(.dark) #phase-diagram-svg polygon[stroke="#f59e0b"] { stroke: #d97706 !important; }
+html:not(.dark) #phase-diagram-svg polygon[stroke="#f43f5e"] { stroke: #e11d48 !important; }
+html:not(.dark) #phase-diagram-svg polygon[stroke="#a855f7"] { stroke: #7c3aed !important; }
+html:not(.dark) #phase-diagram-svg line[stroke="#334155"] { stroke: #cbd5e1 !important; opacity: 0.8 !important; }
+
+/* Polymorph and Radioparagenesis select dropdowns in Light Mode */
+html:not(.dark) #sublattice-select,
+html:not(.dark) #volume-model-select {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* ==========================================================================
+   Milestone 3 Remediation: Scientific Data Analytics High-Contrast Engine
+   100% WCAG AA Compliance for #subtab-view-brouwer, #subtab-view-edos, #subtab-view-helmholtz
+   ========================================================================== */
+
+/* 1. DARK MODE ACTIVE CONTROLS & INNER KATEX MATH CHIPS */
+html.dark .dft-mode-btn.bg-zirconia-500,
+html.dark .edos-phase-btn.bg-zirconia-600,
+html.dark [id^="btn-dft-mode-"].bg-zirconia-500,
+html.dark [id^="btn-edos-phase-"].bg-zirconia-600 {
+  background-color: #0369a1 !important; /* sky-700: L=0.124, 6.03:1 with white */
+  color: #ffffff !important;
+}
+
+html.dark .dft-mode-btn.bg-zirconia-500 .katex,
+html.dark .dft-mode-btn.bg-zirconia-500 .katex *,
+html.dark .edos-phase-btn.bg-zirconia-600 .katex,
+html.dark .edos-phase-btn.bg-zirconia-600 .katex *,
+html.dark [id^="btn-dft-mode-"].bg-zirconia-500 .katex,
+html.dark [id^="btn-dft-mode-"].bg-zirconia-500 .katex *,
+html.dark [id^="btn-edos-phase-"].bg-zirconia-600 .katex,
+html.dark [id^="btn-edos-phase-"].bg-zirconia-600 .katex * {
+  color: #ffffff !important;
+}
+
+/* 2. LIGHT MODE ACTIVE BUTTONS & INNER KATEX MATH CHIPS */
+html:not(.dark) .edos-phase-btn.bg-zirconia-600,
+html:not(.dark) .dft-mode-btn.bg-zirconia-500,
+html:not(.dark) [id^="btn-edos-phase-"].bg-zirconia-600,
+html:not(.dark) [id^="btn-dft-mode-"].bg-zirconia-500 {
+  background-color: #0369a1 !important; /* sky-700: 6.03:1 on white */
+  color: #ffffff !important;
+}
+
+html:not(.dark) .edos-align-btn.bg-nuclear-600,
+html:not(.dark) [id^="btn-edos-align-"].bg-nuclear-600 {
+  background-color: #15803d !important; /* green-700: 5.09:1 on white */
+  color: #ffffff !important;
+}
+
+html:not(.dark) .dft-mode-btn.bg-zirconia-500 .katex,
+html:not(.dark) .dft-mode-btn.bg-zirconia-500 .katex *,
+html:not(.dark) .edos-phase-btn.bg-zirconia-600 .katex,
+html:not(.dark) .edos-phase-btn.bg-zirconia-600 .katex *,
+html:not(.dark) .edos-align-btn.bg-nuclear-600 .katex,
+html:not(.dark) .edos-align-btn.bg-nuclear-600 .katex *,
+html:not(.dark) [id^="btn-dft-mode-"].bg-zirconia-500 .katex,
+html:not(.dark) [id^="btn-dft-mode-"].bg-zirconia-500 .katex *,
+html:not(.dark) [id^="btn-edos-phase-"].bg-zirconia-600 .katex,
+html:not(.dark) [id^="btn-edos-phase-"].bg-zirconia-600 .katex *,
+html:not(.dark) [id^="btn-edos-align-"].bg-nuclear-600 .katex,
+html:not(.dark) [id^="btn-edos-align-"].bg-nuclear-600 .katex * {
+  color: #ffffff !important;
+}
+
+/* 3. LIGHT MODE INACTIVE BUTTONS IN #tab-brouwer */
+html:not(.dark) #tab-brouwer .edos-phase-btn.bg-slate-800,
+html:not(.dark) #tab-brouwer .edos-phase-btn.text-slate-400,
+html:not(.dark) #tab-brouwer .edos-align-btn.bg-slate-800,
+html:not(.dark) #tab-brouwer .edos-align-btn.text-slate-400,
+html:not(.dark) #tab-brouwer .dft-mode-btn.text-slate-400,
+html:not(.dark) #tab-brouwer .dft-mode-btn.bg-slate-800,
+html:not(.dark) #tab-brouwer .dft-mode-btn:not(.bg-zirconia-500),
+html:not(.dark) #tab-brouwer .edos-phase-btn:not(.bg-zirconia-600),
+html:not(.dark) #tab-brouwer .edos-align-btn:not(.bg-nuclear-600) {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important; /* slate-700: 9.38:1 on #f1f5f9 */
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) #tab-brouwer .edos-phase-btn.bg-slate-800:hover,
+html:not(.dark) #tab-brouwer .edos-align-btn.bg-slate-800:hover,
+html:not(.dark) #tab-brouwer .dft-mode-btn:not(.bg-zirconia-500):hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* 4. LIGHT MODE #edos-band-state-badge PILL CONTROLS */
+html:not(.dark) #edos-band-state-badge[class*="emerald"] {
+  background-color: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+  color: #047857 !important; /* emerald-700: 5.48:1 */
+}
+
+html:not(.dark) #edos-band-state-badge[class*="amber"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #b45309 !important; /* amber-700: 5.02:1 */
+}
+
+html:not(.dark) #edos-band-state-badge[class*="violet"] {
+  background-color: #f5f3ff !important;
+  border-color: #ddd6fe !important;
+  color: #6d28d9 !important; /* violet-700: 7.10:1 */
+}
+
+html:not(.dark) #edos-band-state-badge[class*="sky"] {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important; /* sky-700: 5.93:1 */
+}
+
+/* 5. LIGHT MODE THESIS TABLE 5.2 BADGES IN EDOS LAB */
+html:not(.dark) #subtab-view-edos span[class*="text-violet"] {
+  background-color: #f5f3ff !important;
+  color: #6d28d9 !important; /* violet-700: 7.10:1 */
+}
+
+html:not(.dark) #subtab-view-edos span[class*="text-sky"] {
+  background-color: #f0f9ff !important;
+  color: #0369a1 !important; /* sky-700: 5.93:1 */
+}
+
+html:not(.dark) #subtab-view-edos span[class*="text-emerald"] {
+  background-color: #f0fdf4 !important;
+  color: #047857 !important; /* emerald-700: 5.48:1 */
+}
+
+/* 6. SYSTEMATIC LIGHT MODE ROSE WARNING TEXT (HELMHOLTZ & CALLOUTS) */
+html:not(.dark) .text-rose-400,
+html:not(.dark) .text-rose-500,
+html:not(.dark) [class*="text-rose-400"],
+html:not(.dark) [class*="text-rose-500"] {
+  color: #be123c !important; /* rose-700: 5.61:1 on #f8fafc, 6.36:1 on white */
+}
+
+
+
+/* ==========================================================================
+   Milestone 4: Nuclear Reactor Kinetics, 54-Figure Archive & Academic Reader
+   100% WCAG AA Contrast Compliance (Light & Dark Modes)
+   ========================================================================== */
+
+/* 1. Reactor Calculator Subtabs & Presets */
+html:not(.dark) .subtab-btn.bg-zirconia-500,
+html:not(.dark) .subtab-btn.bg-zirconia-500 *,
+html:not(.dark) .reactor-preset-pill.bg-zirconia-500,
+html:not(.dark) .reactor-preset-pill.bg-zirconia-500 * {
+  background-color: #0369a1 !important; /* sky-700: 6.03:1 on white */
+  color: #ffffff !important;
+}
+
+html:not(.dark) .subtab-btn:not(.bg-zirconia-500),
+html:not(.dark) .reactor-preset-pill:not(.bg-zirconia-500) {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .subtab-btn:not(.bg-zirconia-500):hover,
+html:not(.dark) .reactor-preset-pill:not(.bg-zirconia-500):hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* 2. Transient Kinetics Scenario Buttons */
+html:not(.dark) #btn-trigger-scram {
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important; /* red-700: 6.47:1 */
+}
+
+html:not(.dark) #btn-ramp-down,
+html:not(.dark) #btn-ramp-up,
+html:not(.dark) #btn-load-follow,
+html:not(.dark) #btn-reset-steady {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) #btn-ramp-down:hover,
+html:not(.dark) #btn-ramp-up:hover,
+html:not(.dark) #btn-load-follow:hover,
+html:not(.dark) #btn-reset-steady:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* 3. Metric Cards Light Mode Text Contrast */
+html:not(.dark) #metric-rho-peak {
+  color: #be123c !important; /* rose-700: 5.61:1 */
+}
+
+html:not(.dark) #metric-t-peak {
+  color: #b45309 !important; /* amber-700: 5.02:1 */
+}
+
+html:not(.dark) #metric-deadtime-window {
+  color: #0369a1 !important; /* sky-700: 5.93:1 */
+}
+
+html:not(.dark) #metric-rk4-status {
+  color: #047857 !important; /* emerald-700: 5.48:1 */
+}
+
+/* 4. Figures Gallery Chapter Filter Pills */
+html:not(.dark) .chapter-filter-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .chapter-filter-btn:not(.bg-zirconia-500) {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .chapter-filter-btn:not(.bg-zirconia-500):hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #gallery-results-count {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0369a1 !important;
+}
+
+/* 5. Academic Reader & Citation Exporter */
+html:not(.dark) .cite-format-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .cite-format-btn:not(.bg-zirconia-500) {
+  background-color: transparent !important;
+  color: #475569 !important;
+}
+
+html:not(.dark) .cite-format-btn:not(.bg-zirconia-500):hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #citation-text-block {
+  color: #0f172a !important;
+}
+
+html:not(.dark) pre:has(#citation-text-block) {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #copy-feedback-msg {
+  color: #047857 !important;
+}
+
+html:not(.dark) #reader-chapters-container > div {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #reader-chapters-container > div:hover {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) #reader-chapters-container span.bg-slate-800 {
+  background-color: #f1f5f9 !important;
+  color: #0369a1 !important;
+}
+
+html:not(.dark) #reader-active-status {
+  color: #0f172a !important;
+}
+
+html:not(.dark) #reader-edition-select,
+html:not(.dark) #reader-chapter-select,
+html:not(.dark) #reactor-preset-select {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #reader-page-input {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Systematic Dark & Light Mode Hardening for Milestone 4 (100% WCAG AA >= 4.5:1) */
+html.dark .reactor-preset-pill.bg-zirconia-500,
+html.dark .chapter-filter-btn.bg-zirconia-500,
+html.dark .gallery-tag-btn.bg-zirconia-500,
+html.dark .cite-format-btn.bg-zirconia-500,
+html.dark .subtab-btn.bg-zirconia-500 {
+  background-color: #0369a1 !important; /* sky-700: 6.03:1 with white */
+  color: #ffffff !important;
+}
+
+html.dark .subtab-btn:not(.bg-zirconia-500),
+html.dark .reactor-preset-pill:not(.bg-zirconia-500),
+html.dark .chapter-filter-btn:not(.bg-zirconia-500),
+html.dark .gallery-tag-btn:not(.bg-zirconia-500),
+html.dark .cite-format-btn:not(.bg-zirconia-500) {
+  color: #cbd5e1 !important; /* slate-300: 9.85:1 on slate-900 */
+}
+
+html.dark #btn-trigger-scram {
+  background-color: #7f1d1d !important; /* red-900 */
+  border-color: #ef4444 !important;
+  color: #fef2f2 !important; /* red-50: 9.3:1 ratio */
+}
+
+html:not(.dark) label[for="reactor-preset-select"],
+html:not(.dark) label[for="reader-edition-select"],
+html:not(.dark) label[for="reader-page-input"] {
+  color: #334155 !important;
+}
+
+html:not(.dark) button[class*="bg-zirconia-600"],
+html:not(.dark) #btn-copy-citation,
+html:not(.dark) button:has(> i.fa-copy) {
+  background-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) #btn-copy-citation * {
+  color: #ffffff !important;
+}
+
+html:not(.dark) #lightbox-chapter {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html:not(.dark) #tab-reader span[class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+  color: #0369a1 !important;
+}
+
+/* Systematic Dark Mode WCAG AA Contrast Hardening */
+html.dark #tab-reader .text-slate-500,
+html.dark #reader-chapters-container .text-slate-500,
+html.dark #tab-gallery .text-slate-500,
+html.dark #gallery-grid .text-slate-500,
+html.dark #lightbox .text-slate-500,
+html.dark #tab-calculator .text-slate-500 {
+  color: #94a3b8 !important;
+}
+

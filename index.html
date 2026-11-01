@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zirconia Fission Products Thesis Dashboard</title>
+  <!-- Modern SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" href="favicon.svg">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -21,6 +24,7 @@
             nuclear: {
               50: '#f0fdf4',
               100: '#dcfce7',
+              400: '#4ade80',
               500: '#22c55e',
               600: '#16a34a',
               700: '#15803d',
@@ -28,6 +32,7 @@
             },
             zirconia: {
               50: '#f8fafc',
+              400: '#38bdf8',
               500: '#0ea5e9',
               600: '#2563eb',
               700: '#1d4ed8',
@@ -41,7 +46,11 @@
   <!-- KaTeX for LaTeX Math & Crystallographic Symbols -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters:[{left: '$', right: '$', display: false}, {left: '$$', right: '$$', display: true}]});"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Academic Theme & High-Contrast Stylesheet -->
+  <link rel="stylesheet" href="css/theme.css">
+  <!-- Application Lifecycle, KaTeX Pipeline & Three.js Controller -->
+  <script defer src="js/app.js"></script>
   <style>
     /* Premium glassmorphism scrollbar */
     ::-webkit-scrollbar {
@@ -219,11 +228,22 @@
             <div class="lg:col-span-5 bg-slate-950 rounded-xl border border-slate-800 relative h-96 flex flex-col justify-between overflow-hidden">
               <div class="absolute top-3 left-3 bg-slate-900/90 text-slate-300 border border-slate-800 text-[10px] px-2.5 py-1 rounded font-bold uppercase tracking-wider z-20 flex items-center space-x-1.5">
                 <i class="fa-solid fa-cube text-zirconia-500"></i>
-                <span>3D ZrO₂ Lattice Cation Cell</span>
+                <span id="lattice-header-title">3D Tetragonal ZrO₂ Cell (P4₂/nmc)</span>
               </div>
               <div class="absolute top-3 right-3 bg-slate-900/90 text-slate-300 border border-slate-800 text-[10px] px-2.5 py-1 rounded font-bold uppercase tracking-wider z-20 flex items-center space-x-1.5">
                 <span>Lattice Strain:</span>
                 <span id="lattice-strain-val" class="font-bold text-nuclear-400">0.00%</span>
+              </div>
+
+              <!-- Phase Selector Pills -->
+              <div class="absolute top-12 left-3 right-3 z-20 flex items-center justify-between bg-slate-900/85 backdrop-blur-sm border border-slate-800/80 rounded-lg p-1 text-[10px]">
+                <span class="text-slate-400 font-semibold px-1">Polymorph:</span>
+                <div class="flex space-x-1">
+                  <button id="pill-phase-tetragonal" onclick="Lattice3D.setPolymorph('tetragonal')" class="px-2 py-0.5 rounded bg-zirconia-600 text-white font-bold transition">Tetragonal</button>
+                  <button id="pill-phase-monoclinic" onclick="Lattice3D.setPolymorph('monoclinic')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white font-medium transition">Monoclinic</button>
+                  <button id="pill-phase-cubic" onclick="Lattice3D.setPolymorph('cubic')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white font-medium transition">Cubic</button>
+                  <button id="pill-phase-cotunnite" onclick="Lattice3D.setPolymorph('cotunnite')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white font-medium transition">Cotunnite</button>
+                </div>
               </div>
 
               <!-- 3D Canvas element -->
@@ -243,72 +263,122 @@
                   <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500" id="legend-defect-color"></span>
                   <span id="legend-defect-text">Dopant (Te)</span>
                 </div>
+                <div class="hidden sm:flex items-center space-x-1">
+                  <span class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+                  <span>Stress Vectors</span>
+                </div>
               </div>
             </div>
 
             <!-- Detail Cards Column -->
-            <div class="lg:col-span-7 flex flex-col justify-between gap-6">
+            <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+              <!-- Sublattice and Volume Model Selectors -->
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800/80">
+                <!-- Sublattice Selector -->
+                <div class="flex items-center space-x-1.5 text-xs text-slate-300">
+                  <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1">
+                    <i class="fa-solid fa-diagram-project text-zirconia-400"></i>
+                    <span>Sublattice:</span>
+                  </span>
+                  <div class="flex space-x-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-[11px]">
+                    <button id="btn-sublattice-hybrid" onclick="setSublatticePathway('hybrid')" class="px-2.5 py-1 rounded-md bg-zirconia-600 text-white font-semibold transition" title="Thermodynamic migration pathway (O site -> Zr site)">
+                      Migration (O→Zr)
+                    </button>
+                    <button id="btn-sublattice-oxygen" onclick="setSublatticePathway('oxygen')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition" title="Decay constrained strictly to Oxygen anion sublattice">
+                      Oxygen Site
+                    </button>
+                    <button id="btn-sublattice-zirconium" onclick="setSublatticePathway('zirconium')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition" title="Decay constrained strictly to Zirconium cation sublattice">
+                      Zr Site
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Volume Model Toggle -->
+                <div class="flex items-center space-x-1.5 text-xs text-slate-300">
+                  <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1">
+                    <i class="fa-solid fa-scale-balanced text-nuclear-400"></i>
+                    <span>Volume:</span>
+                  </span>
+                  <div class="flex space-x-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-[11px]">
+                    <button id="btn-volmodel-corrected" onclick="setVolumeModel('corrected')" class="px-2 py-1 rounded-md bg-nuclear-600 text-white font-semibold transition" title="Authoritative Chapter 7 Goyal charge-corrected volume">
+                      Ch. 7 Goyal
+                    </button>
+                    <button id="btn-volmodel-uncorrected" onclick="setVolumeModel('uncorrected')" class="px-2 py-1 rounded-md text-slate-400 hover:text-white transition" title="Historical Appendix C uncorrected defect relaxation volume">
+                      App. C Uncorr
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <!-- The Visual Decay Line -->
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 relative">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 relative">
                 <!-- Element 1: Tellurium -->
-                <div id="element-te" onclick="applyTransmutationStep(0)" class="element-card relative bg-slate-950 p-4 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2.5 shadow-lg transition-all duration-300 opacity-100 scale-100 cursor-pointer hover:border-slate-700">
+                <div id="element-te" onclick="applyTransmutationStep(0)" class="element-card relative bg-slate-950 p-3.5 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2 shadow-lg transition-all duration-300 opacity-100 scale-100 cursor-pointer hover:border-slate-700">
                   <div class="absolute -top-3 left-3 bg-slate-800 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded text-slate-400 border border-slate-700">Initial</div>
-                  <div class="h-11 w-14 rounded-full bg-orange-600/20 text-orange-500 border border-orange-500/30 flex items-center justify-center text-sm font-black">Te</div>
+                  <div class="h-10 w-12 rounded-full bg-orange-600/20 text-orange-500 border border-orange-500/30 flex items-center justify-center text-sm font-black">Te</div>
                   <div class="text-center">
                     <div class="text-xs font-bold text-white">Tellurium</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">Precursor Product</div>
+                    <div class="text-[10px] text-slate-400">Precursor Product</div>
                   </div>
-                  <div class="w-full border-t border-slate-800/80 pt-2 text-[10px] text-slate-400 space-y-0.5">
-                    <div class="flex justify-between"><span>Site Pref:</span> <span class="font-semibold text-orange-400 text-[9px]">O site</span></div>
-                    <div class="flex justify-between"><span>Strain Vol:</span> <span class="font-semibold text-slate-300 text-[9px]">2.74 Å³</span></div>
+                  <div class="w-full border-t border-slate-800/80 pt-1.5 text-[10px] text-slate-400 space-y-0.5">
+                    <div class="flex justify-between"><span>Site Pref:</span> <span id="site-pref-te" class="font-semibold text-orange-400 text-[9px]">O site</span></div>
+                    <div class="flex justify-between" id="row-corrected-te"><span>Ch. 7 Goyal:</span> <span id="vol-goyal-te" class="font-bold text-nuclear-400 text-[9px]">+35.98 Å³</span></div>
+                    <div class="flex justify-between text-slate-400 text-[8px]" id="row-uncorrected-te"><span>App. C Uncorr:</span> <span id="vol-uncorr-te" class="font-semibold text-slate-300 text-[9px]">2.74 Å³</span></div>
+                    <div class="flex justify-between"><span>Stress:</span> <span id="stress-val-te" class="font-semibold text-slate-300 text-[9px]">+0.84 GPa</span></div>
                   </div>
                 </div>
 
                 <!-- Element 2: Iodine -->
-                <div id="element-i" onclick="applyTransmutationStep(1)" class="element-card relative bg-slate-950 p-4 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2.5 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
+                <div id="element-i" onclick="applyTransmutationStep(1)" class="element-card relative bg-slate-950 p-3.5 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
                   <div class="absolute -top-3 left-3 bg-orange-600 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded text-white border border-orange-500 shadow-md">Decay 1</div>
-                  <div class="h-11 w-14 rounded-full bg-violet-600/10 text-violet-400 border border-violet-500/20 flex items-center justify-center text-sm font-black">I</div>
+                  <div class="h-10 w-12 rounded-full bg-violet-600/10 text-violet-400 border border-violet-500/20 flex items-center justify-center text-sm font-black">I</div>
                   <div class="text-center">
                     <div class="text-xs font-bold text-white">Iodine</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">Corrosive Agent</div>
+                    <div class="text-[10px] text-slate-400">Corrosive Agent</div>
                   </div>
-                  <div class="w-full border-t border-slate-800/80 pt-2 text-[10px] text-slate-400 space-y-0.5">
-                    <div class="flex justify-between"><span>Site Pref:</span> <span class="font-semibold text-violet-400 text-[9px]">O site</span></div>
-                    <div class="flex justify-between"><span>Strain Vol:</span> <span class="font-semibold text-slate-300 text-[9px]">29.90 Å³</span></div>
+                  <div class="w-full border-t border-slate-800/80 pt-1.5 text-[10px] text-slate-400 space-y-0.5">
+                    <div class="flex justify-between"><span>Site Pref:</span> <span id="site-pref-i" class="font-semibold text-violet-400 text-[9px]">O site</span></div>
+                    <div class="flex justify-between" id="row-corrected-i"><span>Ch. 7 Goyal:</span> <span id="vol-goyal-i" class="font-bold text-nuclear-400 text-[9px]">+46.94 Å³</span></div>
+                    <div class="flex justify-between text-slate-400 text-[8px]" id="row-uncorrected-i"><span>App. C Uncorr:</span> <span id="vol-uncorr-i" class="font-semibold text-slate-300 text-[9px]">29.90 Å³</span></div>
+                    <div class="flex justify-between"><span>Stress:</span> <span id="stress-val-i" class="font-semibold text-slate-300 text-[9px]">+3.25 GPa</span></div>
                   </div>
                 </div>
 
                 <!-- Element 3: Xenon -->
-                <div id="element-xe" onclick="applyTransmutationStep(2)" class="element-card relative bg-slate-950 p-4 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2.5 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
+                <div id="element-xe" onclick="applyTransmutationStep(2)" class="element-card relative bg-slate-950 p-3.5 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
                   <div class="absolute -top-3 left-3 bg-violet-600 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded text-white border border-violet-500 shadow-md">Decay 2</div>
-                  <div class="h-11 w-14 rounded-full bg-sky-600/10 text-sky-400 border border-sky-500/20 flex items-center justify-center text-sm font-black">Xe</div>
+                  <div class="h-10 w-12 rounded-full bg-sky-600/10 text-sky-400 border border-sky-500/20 flex items-center justify-center text-sm font-black">Xe</div>
                   <div class="text-center">
                     <div class="text-xs font-bold text-white">Xenon</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">Noble Inert Gas</div>
+                    <div class="text-[10px] text-slate-400">Noble Inert Gas</div>
                   </div>
-                  <div class="w-full border-t border-slate-800/80 pt-2 text-[10px] text-slate-400 space-y-0.5">
-                    <div class="flex justify-between"><span>Site Pref:</span> <span class="font-semibold text-sky-400 text-[9px]">Zr site</span></div>
-                    <div class="flex justify-between"><span>Strain Vol:</span> <span class="font-semibold text-red-400 text-[9px]">115.50 Å³</span></div>
+                  <div class="w-full border-t border-slate-800/80 pt-1.5 text-[10px] text-slate-400 space-y-0.5">
+                    <div class="flex justify-between"><span>Site Pref:</span> <span id="site-pref-xe" class="font-semibold text-sky-400 text-[9px]">Zr site</span></div>
+                    <div class="flex justify-between" id="row-corrected-xe"><span>Ch. 7 Goyal:</span> <span id="vol-goyal-xe" class="font-bold text-nuclear-400 text-[9px]">+32.48 Å³</span></div>
+                    <div class="flex justify-between text-slate-400 text-[8px]" id="row-uncorrected-xe"><span>App. C Uncorr:</span> <span id="vol-uncorr-xe" class="font-semibold text-red-400 text-[9px]">115.50 Å³</span></div>
+                    <div class="flex justify-between"><span>Stress:</span> <span id="stress-val-xe" class="font-semibold text-slate-300 text-[9px]">+13.53 GPa</span></div>
                   </div>
                 </div>
 
                 <!-- Element 4: Cesium -->
-                <div id="element-cs" onclick="applyTransmutationStep(3)" class="element-card relative bg-slate-950 p-4 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2.5 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
+                <div id="element-cs" onclick="applyTransmutationStep(3)" class="element-card relative bg-slate-950 p-3.5 rounded-xl border-2 border-slate-800 flex flex-col items-center space-y-2 shadow-lg transition-all duration-300 opacity-60 cursor-pointer hover:border-slate-700">
                   <div class="absolute -top-3 left-3 bg-emerald-600 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded text-white border border-emerald-500 shadow-md">Decay 3</div>
-                  <div class="h-11 w-14 rounded-full bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-sm font-black">Cs</div>
+                  <div class="h-10 w-12 rounded-full bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-sm font-black">Cs</div>
                   <div class="text-center">
                     <div class="text-xs font-bold text-white">Cesium</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">Reactive Metal</div>
+                    <div class="text-[10px] text-slate-400">Reactive Metal</div>
                   </div>
-                  <div class="w-full border-t border-slate-800/80 pt-2 text-[10px] text-slate-400 space-y-0.5">
-                    <div class="flex justify-between"><span>Site Pref:</span> <span class="font-semibold text-emerald-400 text-[9px]">Zr site</span></div>
-                    <div class="flex justify-between"><span>Strain Vol:</span> <span class="font-semibold text-slate-300 text-[9px]">90.37 Å³</span></div>
+                  <div class="w-full border-t border-slate-800/80 pt-1.5 text-[10px] text-slate-400 space-y-0.5">
+                    <div class="flex justify-between"><span>Site Pref:</span> <span id="site-pref-cs" class="font-semibold text-emerald-400 text-[9px]">Zr site</span></div>
+                    <div class="flex justify-between" id="row-corrected-cs"><span>Ch. 7 Goyal:</span> <span id="vol-goyal-cs" class="font-bold text-nuclear-400 text-[9px]">+30.44 Å³</span></div>
+                    <div class="flex justify-between text-slate-400 text-[8px]" id="row-uncorrected-cs"><span>App. C Uncorr:</span> <span id="vol-uncorr-cs" class="font-semibold text-slate-300 text-[9px]">90.37 Å³</span></div>
+                    <div class="flex justify-between"><span>Stress:</span> <span id="stress-val-cs" class="font-semibold text-slate-300 text-[9px]">+10.60 GPa</span></div>
                   </div>
                 </div>
               </div>
 
               <!-- Explanation box -->
-              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800/60 text-xs leading-relaxed text-slate-300 flex items-start space-x-3">
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/60 text-xs leading-relaxed text-slate-300 flex items-start space-x-3">
                 <i class="fa-solid fa-circle-info text-zirconia-500 mt-0.5 text-base"></i>
                 <p id="transmutation-explainer">
                   Tellurium atoms (produced via fission) typically occupy oxygen vacancies inside ZrO₂ with a tiny defect volume of 2.74 Å³. However, through radioactive beta minus decays, Te decays to I, Xe, and finally Cs. Over time, the lattice site is forced to accept atoms with significantly larger sizes. This transmutation increases defect relaxation volumes significantly, accumulating massive internal lattice stresses and leading to crack propagation inside the claddings.
@@ -335,73 +405,414 @@
               <span>Key Discoveries</span>
             </h3>
             <ul class="text-slate-300 text-xs space-y-2 list-disc list-inside">
-              <li>Iodine defects preferentially adopt +1 or -1 oxidation states in monoclinic and tetragonal zirconia structures.</li>
-              <li>At high oxygen partial pressures (<i>p</i>O<sub>2</sub>), iodine defects in tetragonal Zirconia fall significantly due to competition.</li>
-              <li>Steady-state reactor calculations confirm significant Average Iodine populations (approx 1.3g per assembly).</li>
+              <li>Iodine defects preferentially adopt $+1$ or $-1$ oxidation states in monoclinic and tetragonal zirconia structures.</li>
+              <li>At high oxygen partial pressures ($p_{\text{O}_2}$), iodine defects in tetragonal Zirconia fall significantly due to defect site competition.</li>
+              <li>Steady-state reactor calculations confirm significant Average Iodine populations (approx $1.3\text{ g}$ per assembly).</li>
             </ul>
           </div>
         </div>
       </section>
 
 
-      <!-- ================= BROUWER DIAGRAM TAB ================= -->
+      <!-- ================= BROUWER DIAGRAM & DFT LAB TAB ================= -->
       <section id="tab-brouwer" class="tab-content space-y-6 hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <!-- Selection sidebar -->
-          <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400">Environment Selector</h3>
+        <!-- Sub-Navigation for Scientific Analytics & DFT Suite -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3" role="tablist" aria-label="Scientific Analytics Views">
+          <button id="subtab-btn-brouwer" onclick="switchBrouwerSubtab('brouwer')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all bg-slate-800 text-zirconia-400 border border-zirconia-500/40 shadow-sm flex items-center space-x-2">
+            <i class="fa-solid fa-diagram-project text-sm"></i>
+            <span>Brouwer Defect Chemistry</span>
+          </button>
+          <button id="subtab-btn-edos" onclick="switchBrouwerSubtab('edos')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent flex items-center space-x-2">
+            <i class="fa-solid fa-wave-square text-sm"></i>
+            <span>Electronic DOS Laboratory</span>
+          </button>
+          <button id="subtab-btn-helmholtz" onclick="switchBrouwerSubtab('helmholtz')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent flex items-center space-x-2">
+            <i class="fa-solid fa-fire-flame-curved text-sm"></i>
+            <span>Helmholtz & DFT Convergence Suite</span>
+          </button>
+        </div>
 
-            <!-- Environment Select buttons -->
-            <div class="space-y-2">
-              <button onclick="loadBrouwerDataset('intrinsic_tet')" id="btn-env-intrinsic_tet" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 border-l-4 border-zirconia-500 text-white shadow">
-                Intrinsic Tetragonal Zirconia
-              </button>
-              <button onclick="loadBrouwerDataset('te_tet_10-3')" id="btn-env-te_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
-                Tetragonal ZrO₂ with Te (10⁻³)
-              </button>
-              <button onclick="loadBrouwerDataset('xe_tet_10-3')" id="btn-env-xe_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
-                Tetragonal ZrO₂ with Xe (10⁻³)
-              </button>
-              <button onclick="loadBrouwerDataset('cs_tet_10-3')" id="btn-env-cs_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
-                Tetragonal ZrO₂ with Cs (10⁻³)
-              </button>
+        <!-- ================= SUBVIEW 1: BROUWER DEFECT CHEMISTRY ================= -->
+        <div id="subtab-view-brouwer" class="subtab-view space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Selection sidebar -->
+            <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400">Environment Selector</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-zirconia-500/10 text-zirconia-400 border border-zirconia-500/20 font-mono">16 Datasets</span>
+              </div>
+
+              <!-- Categorized Environment Select buttons -->
+              <div class="space-y-4 max-h-[460px] overflow-y-auto pr-1">
+                <!-- Group A: Iodine Ingress & Space Charge (Chapter 6) -->
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90 flex items-center space-x-1">
+                    <i class="fa-solid fa-radiation text-[9px]"></i>
+                    <span>Iodine Ingress (Ch. 6)</span>
+                  </div>
+                  <button onclick="loadBrouwerDataset('1e5iconcmono650')" id="btn-env-1e5iconcmono650" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Monoclinic $\text{ZrO}_2$ + $\text{I}$ ($10^{-5}, 650\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('1e3iconcmono650')" id="btn-env-1e3iconcmono650" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Monoclinic $\text{ZrO}_2$ + $\text{I}$ ($10^{-3}, 650\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('1e5iconctet1500')" id="btn-env-1e5iconctet1500" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ + $\text{I}$ ($10^{-5}, 1500\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('1e3iconctet1500')" id="btn-env-1e3iconctet1500" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ + $\text{I}$ ($10^{-3}, 1500\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('1e5iconctet1500_sc_e-1')" id="btn-env-1e5iconctet1500_sc_e-1" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal + $\text{I}$ ($10^{-5}$) + Space Charge
+                  </button>
+                  <button onclick="loadBrouwerDataset('1e3iconctet1500_sc_e-1')" id="btn-env-1e3iconctet1500_sc_e-1" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal + $\text{I}$ ($10^{-3}$) + Space Charge
+                  </button>
+                </div>
+
+                <!-- Group B: Intrinsic Polymorph Equilibria (Chapter 5) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-800/70">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400/90 flex items-center space-x-1">
+                    <i class="fa-solid fa-gem text-[9px]"></i>
+                    <span>Intrinsic Polymorphs (Ch. 5)</span>
+                  </div>
+                  <button onclick="loadBrouwerDataset('intrinsic_mono')" id="btn-env-intrinsic_mono" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Intrinsic Monoclinic ($650\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('intrinsic_tet')" id="btn-env-intrinsic_tet" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 border-l-4 border-zirconia-500 text-white shadow">
+                    Intrinsic Tetragonal Zirconia
+                  </button>
+                  <button onclick="loadBrouwerDataset('intrinsic_cubic')" id="btn-env-intrinsic_cubic" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Intrinsic Cubic ($2500\text{ K}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('intrinsic_spacecharge01')" id="btn-env-intrinsic_spacecharge01" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Intrinsic Tetragonal + Space Charge ($10^{-1}$)
+                  </button>
+                </div>
+
+                <!-- Group C: Radioparagenesis Transmutation Precursors & Daughters (Chapter 7) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-800/70">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400/90 flex items-center space-x-1">
+                    <i class="fa-solid fa-shuffle text-[9px]"></i>
+                    <span>Decay Chain Precursors (Ch. 7)</span>
+                  </div>
+                  <button onclick="loadBrouwerDataset('te_tet_10-5')" id="btn-env-te_tet_10-5" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Te}$ ($10^{-5}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('te_tet_10-3')" id="btn-env-te_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Te}$ ($10^{-3}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('xe_tet_10-5')" id="btn-env-xe_tet_10-5" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Xe}$ ($10^{-5}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('xe_tet_10-3')" id="btn-env-xe_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Xe}$ ($10^{-3}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('cs_tet_10-5')" id="btn-env-cs_tet_10-5" class="brouwer-env-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Cs}$ ($10^{-5}$)
+                  </button>
+                  <button onclick="loadBrouwerDataset('cs_tet_10-3')" id="btn-env-cs_tet_10-3" class="brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent">
+                    Tetragonal $\text{ZrO}_2$ with $\text{Cs}$ ($10^{-3}$)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Series Selection list -->
+              <div class="border-t border-slate-800 pt-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-white">Select Defect Series</span>
+                  <div class="flex items-center space-x-2 text-[10px]">
+                    <button onclick="toggleAllDefectSeries(true)" class="text-zirconia-400 hover:text-white underline">All</button>
+                    <span class="text-slate-400" aria-hidden="true">|</span>
+                    <button onclick="toggleAllDefectSeries(false)" class="text-slate-400 hover:text-white underline">None</button>
+                    <span class="text-slate-400" aria-hidden="true">|</span>
+                    <button onclick="toggleDominantDefects()" class="text-emerald-400 hover:text-white underline">Dominant</button>
+                  </div>
+                </div>
+
+                <!-- Slope Guides Toggle -->
+                <div class="pt-1">
+                  <label class="flex items-center space-x-2 text-[11px] text-slate-300 cursor-pointer hover:text-white">
+                    <input type="checkbox" id="toggle-brouwer-slopes" onchange="toggleBrouwerSlopes(this.checked)" class="rounded bg-slate-950 border-slate-700 text-zirconia-500 focus:ring-0">
+                    <span>Show Asymptotic Slopes ($\pm 1/6, \pm 1/4$)</span>
+                  </label>
+                </div>
+
+                <div id="series-checkboxes-container" class="space-y-1.5 max-h-48 overflow-y-auto pr-2">
+                  <!-- Checkboxes populated dynamically -->
+                </div>
+              </div>
             </div>
 
-            <!-- Series Selection list -->
-            <div class="border-t border-slate-800 pt-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-white">Select Defect Series</span>
-                <button onclick="toggleAllDefectSeries(true)" class="text-[10px] text-zirconia-400 hover:text-white underline">All</button>
+            <!-- Main diagram plot -->
+            <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                  <i class="fa-solid fa-chart-line text-nuclear-500"></i>
+                  <span id="chart-title">Brouwer Diagram: Defect Concentrations vs $p_{\text{O}_2}$</span>
+                </h3>
+                <div class="flex items-center space-x-3 text-[11px] text-slate-400">
+                  <div>
+                    Temperature: <span id="brouwer-temp-display" class="text-white font-semibold">$1500\text{ K}$</span>
+                  </div>
+                  <div class="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono border border-slate-700">
+                    Logarithmic: $[10^{-35}, 1\text{ atm}]$
+                  </div>
+                </div>
               </div>
-              <div id="series-checkboxes-container" class="space-y-1.5 max-h-48 overflow-y-auto pr-2">
-                <!-- Checkboxes populated dynamically -->
+
+              <!-- Chart Canvas -->
+              <div class="relative w-full h-[430px]">
+                <canvas id="brouwerChart"></canvas>
+              </div>
+
+              <!-- Plot Description & Thermodynamic Equilibrium Formulas -->
+              <div class="p-4 bg-slate-950 rounded-lg text-slate-400 text-xs leading-relaxed flex items-start space-x-3">
+                <i class="fa-solid fa-circle-question text-zirconia-500 mt-1"></i>
+                <div class="space-y-3 flex-1">
+                  <p>
+                    <strong>Understanding Brouwer Diagrams:</strong> This chart plots defect concentration ($\log_{10}$ of site fraction) versus oxygen partial pressure $p_{\text{O}_2}$. Under oxidizing conditions (high $p_{\text{O}_2}$), metal vacancies ($V_{\text{Zr}}''''$) or oxygen interstitials ($\text{O}_i''$) dominate with positive slopes ($+1/3, +1/6$), while under reducing conditions (low $p_{\text{O}_2}$), electrons ($e'$) and oxygen vacancies ($V_{\text{O}}^{\bullet\bullet}$) rise with slope $-1/6$. Stoichiometric neutrality exhibits slope $\pm 1/4$.
+                  </p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="math-formula-box text-xs border border-slate-800/80 rounded-lg p-3 bg-slate-900/60 text-slate-200">
+                      <div class="text-[10px] text-zirconia-400 font-bold uppercase tracking-wider mb-1">Oxygen Chemical Potential</div>
+                      $$\mu_{\text{O}}(T, p_{\text{O}_2}) = \frac{1}{2} \left[ \mu_{\text{O}_2}^\circ(T, p^\circ) + k_B T \ln\left(\frac{p_{\text{O}_2}}{p^\circ}\right) \right]$$
+                    </div>
+                    <div class="math-formula-box text-xs border border-slate-800/80 rounded-lg p-3 bg-slate-900/60 text-slate-200">
+                      <div class="text-[10px] text-nuclear-400 font-bold uppercase tracking-wider mb-1">Kröger-Vink Defect Formation Energy</div>
+                      $$\Delta G_f(X^q) = E_{\text{defect}} - E_{\text{perfect}} - \sum_i n_i \mu_i + q(E_{\text{VBM}} + \mu_e) + E_{\text{corr}}$$
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Main diagram plot -->
-          <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                <i class="fa-solid fa-chart-line text-nuclear-500"></i>
-                <span id="chart-title">Brouwer Diagram: Defect Concentrations vs pO₂</span>
-              </h3>
-              <div class="text-[11px] text-slate-400">
-                Temperature: <span class="text-white font-semibold">1500 K</span>
+        <!-- ================= SUBVIEW 2: ELECTRONIC DOS LABORATORY ================= -->
+        <div id="subtab-view-edos" class="subtab-view space-y-6 hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Left Controls Sidebar -->
+            <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400">eDOS Controls</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">OptaDOS</span>
+              </div>
+
+              <!-- Phase Switcher -->
+              <div class="space-y-2">
+                <label class="text-xs font-bold text-white block">Active Polymorph</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="setEDOSPhase('all')" id="btn-edos-phase-all" class="edos-phase-btn text-left px-2.5 py-2 rounded-lg text-xs font-semibold bg-zirconia-600 text-white shadow">
+                    All Overlay
+                  </button>
+                  <button onclick="setEDOSPhase('monoclinic')" id="btn-edos-phase-monoclinic" class="edos-phase-btn text-left px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white">
+                    Monoclinic
+                  </button>
+                  <button onclick="setEDOSPhase('tetragonal')" id="btn-edos-phase-tetragonal" class="edos-phase-btn text-left px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white">
+                    Tetragonal
+                  </button>
+                  <button onclick="setEDOSPhase('cubic')" id="btn-edos-phase-cubic" class="edos-phase-btn text-left px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white">
+                    Cubic
+                  </button>
+                </div>
+              </div>
+
+              <!-- Alignment & Scissors Operator -->
+              <div class="space-y-2 border-t border-slate-800 pt-4">
+                <label class="text-xs font-bold text-white block">Energy Alignment Mode</label>
+                <div class="space-y-1.5">
+                  <button onclick="setEDOSAlignment('dft')" id="btn-edos-align-dft" class="edos-align-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-nuclear-600 text-white shadow">
+                    DFT Absolute Energy (E)
+                  </button>
+                  <button onclick="setEDOSAlignment('scissors')" id="btn-edos-align-scissors" class="edos-align-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white">
+                    Scissors Shift (French 1994 Expt)
+                  </button>
+                  <button onclick="setEDOSAlignment('vbm')" id="btn-edos-align-vbm" class="edos-align-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white">
+                    Valence Band Maximum (0 eV)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Energy Slider & Cursor Readout -->
+              <div class="space-y-3 border-t border-slate-800 pt-4">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white">Energy Cursor ($E^*$)</span>
+                  <span id="edos-cursor-val" class="font-mono text-zirconia-400 font-bold">7.30 eV</span>
+                </div>
+                <input type="range" id="edos-energy-slider" min="0" max="16" step="0.05" value="7.3" oninput="updateEDOSCursorReadouts(this.value)" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                
+                <!-- Live state probe -->
+                <div class="p-3 bg-slate-950 rounded-xl border border-slate-800/80 space-y-2">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">State Character</div>
+                  <div id="edos-band-state-badge" class="px-2 py-1 rounded text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30">
+                    Forbidden Band Gap (Insulating)
+                  </div>
+                  <div class="grid grid-cols-3 gap-1 pt-1 text-[11px]">
+                    <div class="text-center p-1 bg-slate-900 rounded">
+                      <div class="text-[9px] text-violet-400">Mono</div>
+                      <div id="edos-readout-mono" class="font-mono text-white font-bold">0.000</div>
+                    </div>
+                    <div class="text-center p-1 bg-slate-900 rounded">
+                      <div class="text-[9px] text-sky-400">Tet</div>
+                      <div id="edos-readout-tet" class="font-mono text-white font-bold">0.000</div>
+                    </div>
+                    <div class="text-center p-1 bg-slate-900 rounded">
+                      <div class="text-[9px] text-emerald-400">Cubic</div>
+                      <div id="edos-readout-cubic" class="font-mono text-white font-bold">0.000</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Chart Canvas -->
-            <div class="relative w-full h-[400px]">
-              <canvas id="brouwerChart"></canvas>
+            <!-- Main eDOS Chart and Science Context -->
+            <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                  <i class="fa-solid fa-wave-square text-zirconia-400"></i>
+                  <span id="edos-chart-title">Electronic Density of States (eDOS): $g(E)$ vs Energy</span>
+                </h3>
+                <div class="text-[11px] text-slate-400">
+                  OptaDOS Broadening: <span class="text-white font-semibold">Adaptive Gaussian</span>
+                </div>
+              </div>
+
+              <!-- Chart Canvas -->
+              <div class="relative w-full h-[400px]">
+                <canvas id="edosChart"></canvas>
+              </div>
+
+              <!-- Band Gap Metrics Table (Thesis Table 5.2) -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800/80 space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-violet-400">Monoclinic ($P2_1/c$)</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">Ground State</span>
+                  </div>
+                  <div class="text-lg font-extrabold text-white">3.45 eV <span class="text-xs text-slate-400 font-normal">DFT</span> / 5.83 eV <span class="text-xs text-slate-400 font-normal">Expt</span></div>
+                  <p class="text-[11px] text-slate-400">Underestimation: $-40.8\%$ (French 1994 VUV spectroscopy).</p>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800/80 space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-sky-400">Tetragonal ($P4_2/nmc$)</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">Widest Gap</span>
+                  </div>
+                  <div class="text-lg font-extrabold text-white">4.00 eV <span class="text-xs text-slate-400 font-normal">DFT</span> / 5.78 eV <span class="text-xs text-slate-400 font-normal">Expt</span></div>
+                  <p class="text-[11px] text-slate-400">Underestimation: $-30.8\%$ (High symmetry elevates CBM).</p>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800/80 space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-emerald-400">Cubic ($Fm\bar{3}m$)</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">High-T Phase</span>
+                  </div>
+                  <div class="text-lg font-extrabold text-white">3.55 eV <span class="text-xs text-slate-400 font-normal">DFT</span> / 6.10 eV <span class="text-xs text-slate-400 font-normal">Expt</span></div>
+                  <p class="text-[11px] text-slate-400">Underestimation: $-41.8\%$ (Highest VBM/CBM energy).</p>
+                </div>
+              </div>
+
+              <!-- Scientific Insight Commentary -->
+              <div class="p-4 bg-slate-950 rounded-lg text-slate-400 text-xs leading-relaxed space-y-2">
+                <div class="text-white font-semibold flex items-center space-x-2">
+                  <i class="fa-solid fa-microscope text-zirconia-400"></i>
+                  <span>Thermodynamic Stability & Orbital Origin</span>
+                </div>
+                <p>
+                  As demonstrated in Chapter 5 (§ 5.1), the VBM and CBM energies strictly increase from monoclinic to tetragonal to cubic ($E_{\text{VBM}}^{\text{mono}} < E_{\text{VBM}}^{\text{tet}} < E_{\text{VBM}}^{\text{cubic}}$). Consequently, at identical Fermi levels, the integrated total electronic energy $\int_0^{E_F} E \cdot g(E)\,dE$ is smallest in the monoclinic phase, validating ground-state stability. The valence band ($0-7.5\text{ eV}$) is dominated by $\text{O } 2p$ orbitals, while the conduction band ($> 10.5\text{ eV}$) is formed by empty $\text{Zr } 4d$ states.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SUBVIEW 3: HELMHOLTZ & DFT CONVERGENCE ================= -->
+        <div id="subtab-view-helmholtz" class="subtab-view space-y-6 hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Left Controls Sidebar -->
+            <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400">DFT Visualizer</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">CASTEP</span>
+              </div>
+
+              <!-- Visualization Mode Switcher -->
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-white block mb-2">Display Mode</label>
+                <button onclick="setDftVisualizerMode('helmholtz-curves')" id="btn-dft-mode-helmholtz-curves" class="dft-mode-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-zirconia-500 text-white shadow">
+                  Helmholtz Free Energy $A(T)$
+                </button>
+                <button onclick="setDftVisualizerMode('helmholtz-delta')" id="btn-dft-mode-helmholtz-delta" class="dft-mode-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800">
+                  Free Energy Delta ($\Delta A_{t-m}$)
+                </button>
+                <button onclick="setDftVisualizerMode('conv-ecut')" id="btn-dft-mode-conv-ecut" class="dft-mode-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800">
+                  Plane-Wave Cutoff ($E_{\text{cut}} = 600\text{ eV}$)
+                </button>
+                <button onclick="setDftVisualizerMode('conv-kpoint')" id="btn-dft-mode-conv-kpoint" class="dft-mode-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800">
+                  $k$-Point Grid ($\Delta k = 0.09\text{ \AA}^{-1}$)
+                </button>
+              </div>
+
+              <!-- Supercell Sizing & HPC Benchmarks Card -->
+              <div class="border-t border-slate-800 pt-4 space-y-3">
+                <h4 class="text-xs font-bold text-white uppercase tracking-wider text-slate-400">Supercell Benchmarks</h4>
+                <div class="space-y-2 text-xs text-slate-300">
+                  <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800/80">
+                    <div class="font-bold text-violet-400">Monoclinic: 96 Atoms</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">$2 \times 2 \times 2$ cell ($10.37 \times 10.47 \times 10.75\text{ \AA}$)</div>
+                  </div>
+                  <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800/80">
+                    <div class="font-bold text-sky-400">Tetragonal: 108 Atoms</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">$3 \times 3 \times 2$ cell ($10.85 \times 10.85 \times 10.56\text{ \AA}$)</div>
+                  </div>
+                  <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800/80">
+                    <div class="font-bold text-emerald-400">Cubic: 96 Atoms</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">$2 \times 2 \times 2$ cell ($10.22 \times 10.22 \times 10.22\text{ \AA}$)</div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-400">
+                  Defect separation $> 10.2\text{ \AA}$ limits periodic image interactions to $< 0.01\text{ eV}$ within the 72h Imperial HPC budget.
+                </p>
+              </div>
             </div>
 
-            <!-- Plot Description -->
-            <div class="p-3 bg-slate-950 rounded-lg text-slate-400 text-[11px] leading-relaxed flex items-start space-x-2">
-              <i class="fa-solid fa-circle-question text-zirconia-500 mt-0.5"></i>
-              <span>
-                <strong>Understanding Brouwer Diagrams:</strong> This chart plots defect concentration (log₁₀ of site fraction) versus the oxygen partial pressure <i>p</i>O<sub>2</sub> (representing atmospheric conditions). Under oxidizing conditions (high <i>p</i>O<sub>2</sub>), metal vacancies or oxygen interstitials dominate, while under reducing conditions (low <i>p</i>O<sub>2</sub>), electrons and oxygen vacancies (V<sub>O</sub><sup>••</sup>) rise. Check/uncheck series on the sidebar to filter specific defects.
-              </span>
+            <!-- Main DFT Chart and Science Context -->
+            <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                  <i class="fa-solid fa-atom text-nuclear-500"></i>
+                  <span id="dft-chart-title">Helmholtz Free Energy $A(T, V)$ vs Temperature</span>
+                </h3>
+                <div class="flex items-center space-x-2 text-[11px] text-slate-400">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">10 K – 2800 K</span>
+                </div>
+              </div>
+
+              <!-- Chart Canvas -->
+              <div class="relative w-full h-[400px]">
+                <canvas id="dftScienceChart"></canvas>
+              </div>
+
+              <!-- Scientific Explanation Cards -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-950 rounded-xl border border-slate-800/80 space-y-2">
+                  <div class="text-xs font-bold text-rose-700 dark:text-rose-400 flex items-center space-x-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>$390\text{ K}$ Transition Underestimation</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Constant-volume harmonic DFT predicts $m \to t$ crossover at $390\text{ K}$ ($117\ ^\circ\text{C}$), underestimating the experimental $1453\text{ K}$ ($1180\ ^\circ\text{C}$) transition by $\approx 1100\text{ K}$. Clamping cell volumes at $0\text{ K}$ prevents thermal expansion ($35.96\text{ \AA}^3/\text{fu}$) and softening of acoustic modes.
+                  </p>
+                </div>
+                <div class="p-4 bg-slate-950 rounded-xl border border-slate-800/80 space-y-2">
+                  <div class="text-xs font-bold text-sky-400 flex items-center space-x-2">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>Tetragonal Shear Softening ($C_{44}$)</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Tetragonal shear constant $C_{44} = 9.38\text{ GPa}$ is $8\times$ smaller than monoclinic ($76.35\text{ GPa}$). Softer acoustic shear branches produce higher vibrational entropy $S_v(T)$, causing the $-T S_v$ free energy term to dip steeply and stabilize tetragonal above $390\text{ K}$.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -410,105 +821,445 @@
 
       <!-- ================= CALCULATOR TAB ================= -->
       <section id="tab-calculator" class="tab-content space-y-6 hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Input Sliders Panel -->
-          <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
-            <div>
-              <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                <i class="fa-solid fa-sliders text-zirconia-500"></i>
-                <span>Reactor Parameters</span>
-              </h3>
-              <p class="text-slate-400 text-[11px] mt-0.5">Set parameters according to reactor characteristics (Default: AP1000).</p>
+        <!-- Sub-Navigation for Reactor Suite -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3" role="tablist" aria-label="Reactor Physics & Kinetics Suite">
+          <button id="subtab-btn-reactor-presets" onclick="switchReactorSubtab('presets')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all bg-slate-800 text-zirconia-400 border border-zirconia-500/40 shadow-sm flex items-center space-x-2">
+            <i class="fa-solid fa-sliders text-sm"></i>
+            <span>Reactor Presets &amp; Steady-State</span>
+          </button>
+          <button id="subtab-btn-reactor-kinetics" onclick="switchReactorSubtab('kinetics')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent flex items-center space-x-2">
+            <i class="fa-solid fa-chart-line text-sm"></i>
+            <span>Transient Kinetics &amp; Xenon Poisoning</span>
+          </button>
+          <button id="subtab-btn-fission-yields" onclick="switchReactorSubtab('yields')" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent flex items-center space-x-2">
+            <i class="fa-solid fa-chart-column text-sm"></i>
+            <span>Fission Yields &amp; Decay Chains</span>
+          </button>
+        </div>
+
+        <!-- ================= SUBVIEW 1: Presets & Steady-State ================= -->
+        <div id="subtab-view-reactor-presets" class="space-y-6">
+          <!-- Reactor Preset Selector Banner -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                  <i class="fa-solid fa-industry text-zirconia-500"></i>
+                  <span>Commercial Nuclear Reactor Operating Presets</span>
+                </h3>
+                <p class="text-slate-400 text-xs mt-0.5">Select a commercial power reactor technology to populate authentic neutronics and thermal-hydraulic parameters.</p>
+              </div>
+              <div class="flex items-center space-x-2">
+                <label for="reactor-preset-select" class="text-xs font-medium text-slate-300">Preset:</label>
+                <select id="reactor-preset-select" onchange="selectReactorPreset(this.value)" class="bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-zirconia-500 font-semibold cursor-pointer">
+                  <option value="ap1000" selected>Westinghouse AP1000 (PWR, 1000 MWe)</option>
+                  <option value="epr">Framatome EPR-1600 (PWR, 1650 MWe)</option>
+                  <option value="vver1200">Rosatom VVER-1200 (PWR, 1200 MWe)</option>
+                  <option value="candu6">AECL CANDU-6 (PHWR, 680 MWe)</option>
+                  <option value="bwr6">GE BWR/6 (BWR, 1220 MWe)</option>
+                </select>
+              </div>
             </div>
 
-            <div class="space-y-5">
-              <!-- Electrical Power -->
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs">
-                  <span class="text-slate-300">Electrical Power (<i>P</i><sub>e</sub>)</span>
-                  <span class="text-zirconia-400 font-bold" id="pe-val">1000 MWe</span>
+            <!-- Quick Preset Pill Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">Quick Select:</span>
+              <button type="button" onclick="selectReactorPreset('ap1000')" id="pill-preset-ap1000" class="reactor-preset-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-zirconia-500 text-white shadow transition">AP1000 (PWR)</button>
+              <button type="button" onclick="selectReactorPreset('epr')" id="pill-preset-epr" class="reactor-preset-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">EPR-1600 (PWR)</button>
+              <button type="button" onclick="selectReactorPreset('vver1200')" id="pill-preset-vver1200" class="reactor-preset-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">VVER-1200 (PWR)</button>
+              <button type="button" onclick="selectReactorPreset('candu6')" id="pill-preset-candu6" class="reactor-preset-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">CANDU-6 (PHWR)</button>
+              <button type="button" onclick="selectReactorPreset('bwr6')" id="pill-preset-bwr6" class="reactor-preset-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">BWR/6 (BWR)</button>
+            </div>
+
+            <!-- Preset Specifications Telemetry Card -->
+            <div id="preset-spec-card" class="bg-slate-950 border border-slate-800/80 rounded-xl p-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800/60 pb-3 mb-3">
+                <div class="flex items-center space-x-2">
+                  <span id="spec-reactor-name" class="text-sm font-extrabold text-white">Westinghouse AP1000</span>
+                  <span id="spec-reactor-type" class="text-[10px] bg-sky-950 text-sky-300 border border-sky-500/30 font-bold px-2 py-0.5 rounded">PWR (2-Loop Pressurized Water Reactor)</span>
                 </div>
-                <input type="range" id="param-pe" min="300" max="1800" step="50" value="1000" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                <div class="text-[11px] text-slate-400">Primary System Pressure: <span id="spec-pressure" class="font-bold text-white">15.51 MPa</span></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/60">
+                  <div class="text-[10px] text-slate-400 uppercase font-semibold">Linear Power Rating</div>
+                  <div id="spec-linear-rating" class="font-bold text-white mt-0.5">18.7 kW/m</div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/60">
+                  <div class="text-[10px] text-slate-400 uppercase font-semibold">Core Temperatures</div>
+                  <div class="font-bold text-white mt-0.5"><span id="spec-temp-inlet">280.7 °C</span> / <span id="spec-temp-outlet">321.1 °C</span></div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/60">
+                  <div class="text-[10px] text-slate-400 uppercase font-semibold">Fuel Enrichment</div>
+                  <div id="spec-enrichment" class="font-bold text-white mt-0.5">4.2 wt% U-235</div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/60">
+                  <div class="text-[10px] text-slate-400 uppercase font-semibold">Fuel Cladding Alloy</div>
+                  <div id="spec-cladding" class="font-bold text-zirconia-400 mt-0.5">ZIRLO (Zr-1.0Nb)</div>
+                </div>
+              </div>
+              <p id="spec-description" class="text-[11px] text-slate-400 mt-3 italic leading-relaxed">Generation III+ two-loop PWR with passive safety systems, natural circulation containment cooling, and canned-motor reactor coolant pumps.</p>
+            </div>
+          </div>
+
+          <!-- Main Interactive Calculation Grid (Preserving exact elements) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Input Sliders Panel -->
+            <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
+              <div>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400 flex items-center space-x-2">
+                  <i class="fa-solid fa-sliders text-zirconia-500"></i>
+                  <span>Reactor Parameters</span>
+                </h3>
+                <p class="text-slate-400 text-[11px] mt-0.5">Adjust inputs dynamically or use presets above (Default: AP1000).</p>
               </div>
 
-              <!-- Thermal Efficiency -->
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs">
-                  <span class="text-slate-300">Thermal Efficiency (&eta;<sub>t</sub>)</span>
-                  <span class="text-zirconia-400 font-bold" id="eta-val">33.3%</span>
+              <div class="space-y-5">
+                <!-- Electrical Power -->
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300">Electrical Power ($P_e$)</span>
+                    <span class="text-zirconia-400 font-bold" id="pe-val">1000 MWe</span>
+                  </div>
+                  <input type="range" id="param-pe" min="300" max="1800" step="50" value="1000" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
                 </div>
-                <input type="range" id="param-eta" min="20" max="50" step="0.5" value="33.33" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+
+                <!-- Thermal Efficiency -->
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300">Thermal Efficiency ($\eta_t$)</span>
+                    <span class="text-zirconia-400 font-bold" id="eta-val">33.3%</span>
+                  </div>
+                  <input type="range" id="param-eta" min="20" max="50" step="0.01" value="33.33" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                </div>
+
+                <!-- Thermal Flux -->
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300">Thermal Neutron Flux ($\phi$)</span>
+                    <span class="text-zirconia-400 font-bold" id="flux-val">5.47 × 10¹³ n/cm²s</span>
+                  </div>
+                  <input type="range" id="param-flux" min="1" max="25" step="0.05" value="5.47" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                </div>
+
+                <!-- Fuel Assemblies -->
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300">Fuel Assemblies Count</span>
+                    <span class="text-zirconia-400 font-bold" id="assemblies-val">157</span>
+                  </div>
+                  <input type="range" id="param-assemblies" min="50" max="800" step="1" value="157" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                </div>
+              </div>
+            </div>
+
+            <!-- Calculation Outputs -->
+            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+                Iodine Steady-State Inventory Results (Appendix D)
+              </h3>
+
+              <!-- Governing Differential Equation Model -->
+              <div class="math-formula-box bg-slate-950 p-4 rounded-xl border border-slate-800/80 text-xs">
+                <div class="text-[10px] text-nuclear-400 font-bold uppercase tracking-wider mb-1">Governing Isotope Inventory Differential Equation</div>
+                $$\frac{dN_i}{dt} = \gamma_i F - (\lambda_i + \sigma_{a,i}\phi)N_i = 0 \implies N_i = \frac{\gamma_i F}{\lambda_i + \sigma_{a,i}\phi}$$
               </div>
 
-              <!-- Thermal Flux -->
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs">
-                  <span class="text-slate-300">Thermal Neutron Flux (&phi;)</span>
-                  <span class="text-zirconia-400 font-bold" id="flux-val">5.47 × 10¹³ n/cm²s</span>
+              <!-- Calculated Metrics Cards -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Thermal Power Output</div>
+                  <div class="text-lg font-extrabold text-white mt-1" id="out-pt">3000 MWt</div>
                 </div>
-                <input type="range" id="param-flux" min="1" max="10" step="0.05" value="5.47" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Reactor Mean Fission Rate</div>
+                  <div class="text-lg font-extrabold text-white mt-1" id="out-f">1.10 × 10²⁰ s⁻¹</div>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Iodine micro-absorption</div>
+                  <div class="text-lg font-extrabold text-white mt-1" id="out-sigma">5.47 × 10⁻⁹ s⁻¹</div>
+                </div>
               </div>
 
-              <!-- Fuel Assemblies -->
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs">
-                  <span class="text-slate-300">Fuel Assemblies Count</span>
-                  <span class="text-zirconia-400 font-bold" id="assemblies-val">157</span>
+              <!-- Table of isotopes -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-300">
+                  <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                    <tr>
+                      <th class="px-4 py-3">Isotope</th>
+                      <th class="px-4 py-3">Yield ($y_{\text{Te}} + y_{\text{I}}$) %</th>
+                      <th class="px-4 py-3">Half-Life ($T_{1/2}$)</th>
+                      <th class="px-4 py-3">Decay Constant ($\lambda$) $\text{s}^{-1}$</th>
+                      <th class="px-4 py-3 text-right">Steady-State Mass (g)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="isotope-table-body" class="divide-y divide-slate-800/50">
+                    <!-- Populated via JavaScript -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Total Iodine output indicator -->
+              <div class="bg-nuclear-500/5 border border-nuclear-500/10 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                  <h4 class="text-xs font-bold text-nuclear-400 uppercase tracking-wider">Total Steady State Iodine Inventory</h4>
+                  <p class="text-slate-300 text-xs mt-1">Sum of calculated isotopes from Mass 130 to 138.</p>
                 </div>
-                <input type="range" id="param-assemblies" min="50" max="250" step="1" value="157" oninput="calculateIodine()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                <div class="text-center md:text-right">
+                  <div class="text-xl md:text-2xl font-black text-white" id="total-iodine-mass">203.84 g</div>
+                  <div class="text-[11px] text-nuclear-400 font-semibold" id="average-per-assembly">1.30 g per Assembly</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SUBVIEW 2: Transient Kinetics & Xenon Poisoning ================= -->
+        <div id="subtab-view-reactor-kinetics" class="space-y-6 hidden">
+          <!-- Transient Kinetics Controls Header -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                  <i class="fa-solid fa-atom text-rose-500"></i>
+                  <span>Iodine-135 / Xenon-135 Coupled Transient Kinetics (RK4 Solver)</span>
+                </h3>
+                <p class="text-slate-400 text-xs mt-0.5">Solve coupled non-linear differential equations over a 72-hour horizon following reactor trips, ramps, and load following.</p>
+              </div>
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-trigger-scram" onclick="setKineticsScenario('scram')" class="px-3 py-1.5 bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/40 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  <span>SCRAM / Reactor Trip</span>
+                </button>
+                <button type="button" id="btn-ramp-down" onclick="setKineticsScenario('ramp_down')" class="px-3 py-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg text-xs font-semibold border border-slate-700 transition">
+                  <span>Ramp 100% → 50%</span>
+                </button>
+                <button type="button" id="btn-ramp-up" onclick="setKineticsScenario('ramp_up')" class="px-3 py-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg text-xs font-semibold border border-slate-700 transition">
+                  <span>Ramp 50% → 100%</span>
+                </button>
+                <button type="button" id="btn-load-follow" onclick="setKineticsScenario('load_follow')" class="px-3 py-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg text-xs font-semibold border border-slate-700 transition">
+                  <span>Load Following</span>
+                </button>
+                <button type="button" id="btn-reset-steady" onclick="setKineticsScenario('steady')" class="px-3 py-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg text-xs font-semibold border border-slate-700 transition">
+                  <i class="fa-solid fa-rotate-left mr-1"></i>
+                  <span>Steady-State</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Sliders for Custom Power Ramp -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div class="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-slate-300 font-medium">Reactor Thermal Power Level:</span>
+                  <span class="font-mono font-bold text-zirconia-400" id="kinetics-power-val">100% Power</span>
+                </div>
+                <input type="range" id="kinetics-power-slider" min="0" max="100" step="5" value="100" oninput="onKineticsSliderChange()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                <div class="flex justify-between text-[10px] text-slate-400"><span>0% (Trip / SCRAM)</span><span>50% (Half Power)</span><span>100% (Full Power)</span></div>
+              </div>
+              <div class="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-slate-300 font-medium">Simulation Time Horizon:</span>
+                  <span class="font-mono font-bold text-zirconia-400" id="kinetics-time-val">72 Hours</span>
+                </div>
+                <input type="range" id="kinetics-time-slider" min="6" max="72" step="6" value="72" oninput="onKineticsSliderChange()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                <div class="flex justify-between text-[10px] text-slate-400"><span>6 Hours</span><span>24 Hours</span><span>48 Hours</span><span>72 Hours</span></div>
               </div>
             </div>
           </div>
 
-          <!-- Calculation Outputs -->
-          <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
-              Iodine Steady-State Inventory Results (Appendix D)
-            </h3>
+          <!-- Key Simulated Transient Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">Baseline Reactivity</div>
+              <div id="metric-rho-baseline" class="text-base font-extrabold text-white mt-1">-2385 pcm</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Steady-state equilibrium</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[10px] text-rose-400 uppercase font-semibold">Peak Xenon Deficit</div>
+              <div id="metric-rho-peak" class="text-base font-extrabold text-rose-400 mt-1">-4720 pcm</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">+98% poison surge</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[10px] text-amber-400 uppercase font-semibold">Time to Xenon Peak</div>
+              <div id="metric-t-peak" class="text-base font-extrabold text-amber-400 mt-1">10.35 Hours</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Post-shutdown peak</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[10px] text-sky-400 uppercase font-semibold">Deadtime Lockout</div>
+              <div id="metric-deadtime-window" class="text-base font-extrabold text-sky-400 mt-1">28.5 Hours</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Restart deadtime window</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[10px] text-emerald-400 uppercase font-semibold">RK4 Solver Steps</div>
+              <div id="metric-rk4-status" class="text-base font-extrabold text-emerald-400 mt-1">1440 Steps</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Δt = 0.05 h (err &lt; 10⁻⁶)</div>
+            </div>
+          </div>
 
-            <!-- Calculated Metrics Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
-                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Thermal Power Output</div>
-                <div class="text-lg font-extrabold text-white mt-1" id="out-pt">3000 MWt</div>
+          <!-- Chart.js Dual-Axis Canvas -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800/80 pb-3">
+              <div class="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                <i class="fa-solid fa-chart-area text-zirconia-500"></i>
+                <span>Core Neutron Flux, Isotope Inventories &amp; Xenon Reactivity Worth</span>
               </div>
-              <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
-                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Reactor Mean Fission Rate</div>
-                <div class="text-lg font-extrabold text-white mt-1" id="out-f">1.10 × 10²⁰ s⁻¹</div>
-              </div>
-              <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/80">
-                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Iodine micro-absorption</div>
-                <div class="text-lg font-extrabold text-white mt-1" id="out-sigma">5.47 × 10⁻⁹ s⁻¹</div>
+              <div class="text-[11px] text-slate-400 flex items-center space-x-3">
+                <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-sky-500 inline-block rounded"></span><span>Power / Flux (%)</span></span>
+                <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-amber-400 inline-block rounded"></span><span>Iodine-135 (%)</span></span>
+                <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-rose-500 inline-block rounded"></span><span>Xenon Poison (pcm)</span></span>
               </div>
             </div>
-
-            <!-- Table of isotopes -->
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs text-slate-300">
-                <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
-                  <tr>
-                    <th class="px-4 py-3">Isotope</th>
-                    <th class="px-4 py-3">Yield (<i>y</i><sub>Te</sub> + <i>y</i><sub>I</sub>) %</th>
-                    <th class="px-4 py-3">Half-Life (<i>T</i><sub>1/2</sub>)</th>
-                    <th class="px-4 py-3">Decay Constant (&lambda;) s⁻¹</th>
-                    <th class="px-4 py-3 text-right">Steady-State Mass (g)</th>
-                  </tr>
-                </thead>
-                <tbody id="isotope-table-body" class="divide-y divide-slate-800/50">
-                  <!-- Isotope calculation rows populated via JavaScript -->
-                </tbody>
-              </table>
+            <div class="relative w-full h-[380px] bg-slate-950 rounded-xl p-3 border border-slate-800/80">
+              <canvas id="reactorKineticsChart" class="w-full h-full"></canvas>
             </div>
+          </div>
 
-            <!-- Total Iodine output indicator -->
-            <div class="bg-nuclear-500/5 border border-nuclear-500/10 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <!-- Scientific Formulation Callout -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-2">
+              <div class="text-[10px] text-zirconia-400 font-bold uppercase tracking-wider">Coupled Differential Equations</div>
+              <div class="math-formula-box bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px]">
+                $$\frac{dx_{\text{I}}}{dt} = \gamma_{\text{I}} \phi(t) - \lambda_{\text{I}} x_{\text{I}}$$
+                $$\frac{dx_{\text{Xe}}}{dt} = \gamma_{\text{Xe}} \phi(t) + \lambda_{\text{I}} x_{\text{I}} - \left[ \lambda_{\text{Xe}} + \sigma_a^{\text{Xe}} \phi(t) \right] x_{\text{Xe}}$$
+              </div>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                $^{135}\text{Xe}$ has the largest thermal capture cross section known ($\sigma_a^{\text{Xe}} = 2.65 \times 10^6\text{ b}$). At power, neutron absorption dominates removal; upon SCRAM, neutron capture vanishes while decaying $^{135}\text{I}$ ($T_{1/2}=6.57\text{ h}$) feeds the poison peak.
+              </p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-2">
+              <div class="text-[10px] text-amber-400 font-bold uppercase tracking-wider">Analytical Peak Time &amp; Reactivity Deficit</div>
+              <div class="math-formula-box bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px]">
+                $$t_{\text{peak}} = \frac{1}{\lambda_{\text{Xe}} - \lambda_{\text{I}}} \ln \left[ \frac{\lambda_{\text{Xe}}}{\lambda_{\text{I}}} \left( 1 - \frac{\lambda_{\text{Xe}} - \lambda_{\text{I}}}{\lambda_{\text{I}}} \frac{x_{\text{Xe},0}}{x_{\text{I},0}} \right) \right] \approx 10.35\text{ h}$$
+                $$\Delta \rho_{\text{Xe}}(t) = - \frac{\sigma_a^{\text{Xe}} x_{\text{Xe}}(t)}{\nu} \times 10^5\text{ pcm}$$
+              </div>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                The delayed peak drives reactivity down to $\Delta \rho \approx -4720\text{ pcm}$, causing the historical "xenon deadtime lockout." Nuclear power plants must restart within 1–2 hours or wait ~28 hours for xenon decay.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SUBVIEW 3: Fission Yields & Decay Chains ================= -->
+        <div id="subtab-view-fission-yields" class="space-y-6 hidden">
+          <!-- Fission Yield Spectrum Controls -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <h4 class="text-xs font-bold text-nuclear-400 uppercase tracking-wider">Total Steady State Iodine Inventory</h4>
-                <p class="text-slate-300 text-xs mt-1">Sum of calculated isotopes from Mass 130 to 138.</p>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                  <i class="fa-solid fa-chart-column text-emerald-500"></i>
+                  <span>Fission Product Mass Yields ($A \in [125, 140]$): $^{235}\text{U}$ vs $^{239}\text{Pu}$</span>
+                </h3>
+                <p class="text-slate-400 text-xs mt-0.5">Authoritative ENDF/B-VIII.0 &amp; JEFF-3.3 evaluated fission yield spectra across the volatile iodine/xenon mass valley.</p>
               </div>
-              <div class="text-center md:text-right">
-                <div class="text-xl md:text-2xl font-black text-white" id="total-iodine-mass">203.84 g</div>
-                <div class="text-[11px] text-nuclear-400 font-semibold" id="average-per-assembly">1.30 g per Assembly</div>
+              <!-- Toggles -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+                  <button type="button" id="btn-yield-both" onclick="setYieldComparison('both')" class="px-2.5 py-1 rounded bg-zirconia-500 text-white font-semibold">U-235 vs Pu-239</button>
+                  <button type="button" id="btn-yield-u235" onclick="setYieldComparison('u235')" class="px-2.5 py-1 rounded text-slate-400 hover:text-white">U-235 Only</button>
+                  <button type="button" id="btn-yield-pu239" onclick="setYieldComparison('pu239')" class="px-2.5 py-1 rounded text-slate-400 hover:text-white">Pu-239 Only</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fission Yield Chart Canvas -->
+            <div class="relative w-full h-[340px] bg-slate-950 rounded-xl p-3 border border-slate-800/80">
+              <canvas id="fissionYieldChart" class="w-full h-full"></canvas>
+            </div>
+          </div>
+
+          <!-- Mass 133 Radioparagenesis Sequence & Cladding Strain (Chapter 7) -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="border-b border-slate-800 pb-3">
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                <i class="fa-solid fa-arrows-split-up-and-left text-zirconia-500"></i>
+                <span>Mass 133 Radioparagenesis Decay Chain &amp; Lattice Relaxation Volume (Chapter 7)</span>
+              </h3>
+              <p class="text-slate-400 text-xs mt-0.5">
+                Connecting nuclear decay physics ($^{133}\text{Te} \to {}^{133}\text{I} \to {}^{133}\text{Xe} \to {}^{133}\text{Cs}$) to DFT defect lattice relaxation volumes in tetragonal zirconia.
+              </p>
+            </div>
+
+            <!-- 4 Sequence Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Stage 1: Te-133 -->
+              <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-4 space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-extrabold text-white">Stage 1: $^{133}\text{Te}$</span>
+                  <span class="text-[10px] bg-violet-950 text-violet-300 border border-violet-500/30 px-2 py-0.5 rounded font-bold">$Z=52$</span>
+                </div>
+                <div class="text-xs text-slate-400">Half-Life: <span class="font-bold text-white">12.5 minutes</span></div>
+                <div class="text-xs text-slate-400">Decay Mode: <span class="text-amber-400 font-semibold">$\beta^-$ (2.92 MeV)</span></div>
+                <div class="text-xs text-slate-400">Site Preference: <span class="text-slate-200">$\text{Te}_{\text{O}}$ (low $p_{\text{O}_2}$)</span></div>
+                <div class="pt-2 border-t border-slate-800 flex justify-between text-xs">
+                  <span class="text-slate-400">Goyal Volume:</span>
+                  <span class="text-zirconia-400 font-mono font-bold">+2.42 Å³</span>
+                </div>
+              </div>
+
+              <!-- Stage 2: I-133 -->
+              <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-4 space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-extrabold text-white">Stage 2: $^{133}\text{I}$</span>
+                  <span class="text-[10px] bg-rose-950 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded font-bold">$Z=53$</span>
+                </div>
+                <div class="text-xs text-slate-400">Half-Life: <span class="font-bold text-white">20.8 hours</span></div>
+                <div class="text-xs text-slate-400">Decay Mode: <span class="text-amber-400 font-semibold">$\beta^-$ (1.77 MeV)</span></div>
+                <div class="text-xs text-slate-400">Corrosive Agent: <span class="text-rose-400 font-bold">I-SCC Driver</span></div>
+                <div class="pt-2 border-t border-slate-800 flex justify-between text-xs">
+                  <span class="text-slate-400">Goyal Volume:</span>
+                  <span class="text-zirconia-400 font-mono font-bold">+5.68 Å³</span>
+                </div>
+              </div>
+
+              <!-- Stage 3: Xe-133 -->
+              <div class="bg-slate-950 border border-amber-500/40 rounded-xl p-4 space-y-2 shadow-lg shadow-amber-500/5">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-extrabold text-amber-400">Stage 3: $^{133}\text{Xe}$</span>
+                  <span class="text-[10px] bg-amber-950 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold">$Z=54$</span>
+                </div>
+                <div class="text-xs text-slate-400">Half-Life: <span class="font-bold text-white">5.25 days</span></div>
+                <div class="text-xs text-slate-400">Noble Gas: <span class="text-amber-300 font-semibold">Insoluble in $\text{ZrO}_2$</span></div>
+                <div class="text-xs text-slate-400">Cladding Strain: <span class="text-rose-400 font-bold">&gt; 3.5 GPa Tension</span></div>
+                <div class="pt-2 border-t border-slate-800 flex justify-between text-xs">
+                  <span class="text-slate-400">Goyal Volume:</span>
+                  <span class="text-amber-400 font-mono font-extrabold">+12.4 Å³</span>
+                </div>
+              </div>
+
+              <!-- Stage 4: Cs-133 -->
+              <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-4 space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-extrabold text-white">Stage 4: $^{133}\text{Cs}$</span>
+                  <span class="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded font-bold">$Z=55$</span>
+                </div>
+                <div class="text-xs text-slate-400">Half-Life: <span class="font-bold text-emerald-400">STABLE</span></div>
+                <div class="text-xs text-slate-400">Decay Mode: <span class="text-slate-400">None (End of Chain)</span></div>
+                <div class="text-xs text-slate-400">Site Preference: <span class="text-slate-200">$\text{Cs}_{\text{Zr}}'$ (Zr vacancy)</span></div>
+                <div class="pt-2 border-t border-slate-800 flex justify-between text-xs">
+                  <span class="text-slate-400">Goyal Volume:</span>
+                  <span class="text-emerald-400 font-mono font-bold">-2.10 Å³</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bateman Decay Kinetics Chart Canvas -->
+            <div class="bg-slate-950 rounded-xl p-4 border border-slate-800/80 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800/60 pb-2">
+                <div class="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                  <i class="fa-solid fa-wave-square text-amber-400"></i>
+                  <span>Bateman Transmutation Decay Dynamics ($0–30\text{ Days}$)</span>
+                </div>
+                <div class="text-[11px] text-slate-400 flex items-center space-x-3">
+                  <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-violet-400 inline-block rounded"></span><span>¹³³Te</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-rose-400 inline-block rounded"></span><span>¹³³I</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-amber-400 inline-block rounded"></span><span>¹³³Xe (+12.4 Å³)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-3 h-1 bg-emerald-400 inline-block rounded"></span><span>¹³³Cs</span></span>
+                </div>
+              </div>
+              <div class="relative w-full h-[320px]">
+                <canvas id="decayChainChart" class="w-full h-full"></canvas>
               </div>
             </div>
           </div>
@@ -518,1044 +1269,685 @@
 
       <!-- ================= FIGURES GALLERY TAB ================= -->
       <section id="tab-gallery" class="tab-content space-y-6 hidden">
-        <!-- Search and Filter bar -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row gap-4 justify-between items-center">
-          <!-- Search box -->
-          <div class="relative w-full md:w-80">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <i class="fa-solid fa-magnifying-glass"></i>
-            </span>
-            <input type="text" id="gallery-search" oninput="buildFiguresGallery()" placeholder="Search figures..." class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-zirconia-500 transition-colors">
+        <!-- Dual Search & Filter Control Bar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <!-- Top Row: Search input and Results Count -->
+          <div class="flex flex-col md:flex-row gap-4 justify-between items-center border-b border-slate-800 pb-4">
+            <div class="relative w-full md:w-96">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </span>
+              <input type="text" id="gallery-search" oninput="buildFiguresGallery()" placeholder="Search figures, captions, LaTeX labels..." class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-zirconia-500 transition-colors">
+            </div>
+            <div class="flex items-center space-x-3">
+              <span id="gallery-results-count" class="text-xs font-mono font-bold text-zirconia-400 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+                Showing 54 of 54 figures
+              </span>
+            </div>
           </div>
 
-          <!-- Filter tags -->
-          <div class="flex flex-wrap gap-1.5">
-            <button onclick="setGalleryFilter('all')" id="tag-filter-all" class="gallery-tag-btn px-3 py-1 bg-zirconia-500 text-white rounded-full text-xs font-medium shadow-md transition-all">All</button>
-            <button onclick="setGalleryFilter('crystal')" id="tag-filter-crystal" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Crystallography</button>
-            <button onclick="setGalleryFilter('reactor')" id="tag-filter-reactor" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Reactor/Fission</button>
-            <button onclick="setGalleryFilter('defects')" id="tag-filter-defects" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Defects</button>
+          <!-- Academic Chapter Filter Pills -->
+          <div class="space-y-2">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+              <i class="fa-solid fa-book-bookmark text-zirconia-400"></i>
+              <span>Dissertation Chapter Filter:</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Chapter Filters">
+              <button onclick="setGalleryChapterFilter('all')" id="filter-ch-all" class="chapter-filter-btn px-3 py-1 bg-zirconia-500 text-white rounded-full text-xs font-medium shadow-sm transition-all">All Chapters (54)</button>
+              <button onclick="setGalleryChapterFilter('ch1')" id="filter-ch-1" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 1 Intro (9)</button>
+              <button onclick="setGalleryChapterFilter('ch2')" id="filter-ch-2" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 2 Literature (18)</button>
+              <button onclick="setGalleryChapterFilter('ch3')" id="filter-ch-3" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 3 Methods (8)</button>
+              <button onclick="setGalleryChapterFilter('ch4')" id="filter-ch-4" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 4 Polymorphs (12)</button>
+              <button onclick="setGalleryChapterFilter('ch5')" id="filter-ch-5" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 5 Defects (2)</button>
+              <button onclick="setGalleryChapterFilter('ch6')" id="filter-ch-6" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 6 Iodine (2)</button>
+              <button onclick="setGalleryChapterFilter('ch7')" id="filter-ch-7" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Ch 7 Radioparagenesis (2)</button>
+              <button onclick="setGalleryChapterFilter('appendix')" id="filter-ch-appendix" class="chapter-filter-btn px-3 py-1 bg-slate-800 text-slate-400 hover:text-white rounded-full text-xs font-medium transition-all">Appendices (1)</button>
+            </div>
+          </div>
+
+          <!-- Legacy Topic Filter Tags (Preserving exact test contract) -->
+          <div class="space-y-2 pt-1 border-t border-slate-800/80">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+              <i class="fa-solid fa-tags text-zirconia-400"></i>
+              <span>Topic Tag Filter:</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Topic Tag Filters">
+              <button onclick="setGalleryFilter('all')" id="tag-filter-all" class="gallery-tag-btn px-3 py-1 bg-zirconia-500 text-white rounded-full text-xs font-medium shadow-md transition-all">All Topics</button>
+              <button onclick="setGalleryFilter('crystal')" id="tag-filter-crystal" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Crystallography</button>
+              <button onclick="setGalleryFilter('reactor')" id="tag-filter-reactor" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Reactor/Fission</button>
+              <button onclick="setGalleryFilter('defects')" id="tag-filter-defects" class="gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all">Defects</button>
+            </div>
           </div>
         </div>
 
-        <!-- Gallery Grid -->
-        <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Figure Cards Responsive Grid -->
+        <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           <!-- Populated dynamically via JS -->
         </div>
       </section>
 
 
-      <!-- ================= CRYSTALLOGRAPHY GUIDE ================= -->
-      <section id="tab-polymorph" class="tab-content space-y-6 hidden">
+      <!-- ================= CRYSTALLOGRAPHY & PHASE STABILITY GUIDE ================= -->
+      <section id="tab-polymorph" class="tab-content space-y-8 hidden">
+        <!-- Feature 8: Temperature-Pressure Phase Stability Laboratory -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
+          <div class="border-b border-slate-800 pb-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-layer-group text-zirconia-500"></i>
+                <span>Temperature-Pressure ($T-P$) Phase Stability Laboratory</span>
+              </h3>
+              <span class="text-xs bg-slate-800 text-zirconia-400 px-3 py-1 rounded-full border border-zirconia-500/20 font-mono w-fit">
+                $T \in [0, 3000\text{ K}]$, $P \in [0, 20\text{ GPa}]$
+              </span>
+            </div>
+            <p class="text-slate-400 text-xs mt-1">
+              Explore the multi-phase thermodynamic stability landscape of zirconia, martensitic thermal hysteresis ($\Delta T \approx 200\text{ K}$), and in-pile compressive autostabilization ($\sigma_{\text{comp}} \le 2.5\text{ GPa}$) lowering the tetragonal transition temperature by $300\text{ K/GPa}$.
+            </p>
+          </div>
+
+          <!-- Main Explorer Grid: Left SVG Diagram, Right Telemetry -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- SVG Phase Diagram Card (8 cols) -->
+            <div class="lg:col-span-8 bg-slate-950 border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/60 pb-3">
+                <!-- Legend Items -->
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500/60 border border-violet-400"></span><span>Monoclinic ($P2_1/c$)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/60 border border-sky-400"></span><span>Tetragonal ($P4_2/nmc$)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/60 border border-emerald-400"></span><span>Cubic ($Fm\bar{3}m$)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/60 border border-amber-400"></span><span>Ortho I ($Pbca$)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/60 border border-rose-400"></span><span>Cotunnite ($Pnma$)</span></span>
+                  <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400/30 border border-amber-400 border-dashed"></span><span>Hysteresis ($\Delta 200\text{ K}$)</span></span>
+                </div>
+              </div>
+
+              <!-- Interactive SVG Canvas -->
+              <div id="phase-diagram-container" class="relative w-full overflow-hidden rounded-xl bg-slate-900 border border-slate-800">
+                <svg id="phase-diagram-svg" viewBox="0 0 700 420" class="w-full h-auto cursor-crosshair select-none"></svg>
+              </div>
+
+              <!-- Quick Preset Buttons -->
+              <div class="space-y-2 pt-1">
+                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                  <i class="fa-solid fa-bookmark text-zirconia-400"></i>
+                  <span>Scientific &amp; Reactor Presets:</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button onclick="PhaseDiagram.setPreset('pwr_autostab')" class="px-2.5 py-1.5 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 border border-sky-500/30 rounded text-xs font-medium text-left transition flex items-center justify-between">
+                    <span>PWR In-Pile (650 K, 2.5 GPa)</span>
+                    <i class="fa-solid fa-shield text-[10px] text-sky-400"></i>
+                  </button>
+                  <button onclick="PhaseDiagram.setPreset('stress_relief')" class="px-2.5 py-1.5 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-500/30 rounded text-xs font-medium text-left transition flex items-center justify-between">
+                    <span>Oxide Crack (650 K, 0 GPa)</span>
+                    <i class="fa-solid fa-bolt text-[10px] text-rose-400"></i>
+                  </button>
+                  <button onclick="PhaseDiagram.setPreset('ambient')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded text-xs font-medium text-left transition">
+                    <span>Ambient Room T (298 K, 0 GPa)</span>
+                  </button>
+                  <button onclick="PhaseDiagram.setPreset('high_t_tet')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded text-xs font-medium text-left transition">
+                    <span>Thermal Tetragonal (1500 K, 0 GPa)</span>
+                  </button>
+                  <button onclick="PhaseDiagram.setPreset('cubic')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded text-xs font-medium text-left transition">
+                    <span>Fluorite Cubic (2500 K, 0 GPa)</span>
+                  </button>
+                  <button onclick="PhaseDiagram.setPreset('cotunnite')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded text-xs font-medium text-left transition">
+                    <span>High-P Cotunnite (300 K, 18 GPa)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Interactive Sliders -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
+                <!-- Temperature Slider -->
+                <div class="space-y-1.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-300 font-medium">Temperature ($T$):</span>
+                    <span class="font-mono font-bold text-white"><span id="slider-temp-k">650</span> K <span class="text-slate-400 font-normal">(<span id="slider-temp-c">377</span> °C)</span></span>
+                  </div>
+                  <input id="slider-temp" type="range" min="0" max="3000" step="5" value="650" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                  <div class="flex justify-between text-[10px] text-slate-500"><span>0 K</span><span>1205 K (Trans)</span><span>2377 K (Cubic)</span><span>3000 K</span></div>
+                </div>
+
+                <!-- Pressure Slider -->
+                <div class="space-y-1.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-300 font-medium">Pressure / Stress ($P$):</span>
+                    <span class="font-mono font-bold text-white"><span id="slider-press-val">2.5</span> GPa</span>
+                  </div>
+                  <input id="slider-press" type="range" min="0" max="20" step="0.1" value="2.5" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-zirconia-500">
+                  <div class="flex justify-between text-[10px] text-slate-500"><span>0 GPa (Ambient)</span><span class="text-sky-400 font-bold">2.5 GPa (Autostab)</span><span>15 GPa (Cotunnite)</span><span>20 GPa</span></div>
+                </div>
+              </div>
+
+              <!-- Thermal Path Toggle -->
+              <div class="flex items-center justify-between text-xs bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 text-slate-300">
+                <span class="flex items-center space-x-1.5">
+                  <i class="fa-solid fa-arrows-spin text-amber-400"></i>
+                  <span>Phase Transition Path:</span>
+                </span>
+                <div class="flex space-x-1 bg-slate-950 p-0.5 rounded border border-slate-800 text-[11px]">
+                  <button id="btn-path-equilibrium" onclick="PhaseDiagram.setPath('equilibrium')" class="px-2 py-0.5 rounded bg-zirconia-500 text-white font-semibold">Equilibrium</button>
+                  <button id="btn-path-heating" onclick="PhaseDiagram.setPath('heating')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">Heating (↑ T)</button>
+                  <button id="btn-path-cooling" onclick="PhaseDiagram.setPath('cooling')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">Cooling (↓ T)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scientific Telemetry Card (4 cols) -->
+            <div class="lg:col-span-4 space-y-4">
+              <div class="bg-slate-950 border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-4">
+                <!-- Active Polymorph Banner -->
+                <div>
+                  <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Active Stable Polymorph</span>
+                  <div class="flex items-center justify-between mt-1">
+                    <h4 id="telemetry-phase-name" class="text-xl font-extrabold text-white">Tetragonal Zirconia</h4>
+                    <span id="telemetry-space-group" class="font-mono text-xs px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30 font-bold">$P4_2/nmc$</span>
+                  </div>
+                  <p id="telemetry-phase-desc" class="text-xs text-slate-400 mt-1">Autostabilized or high-temperature tetragonal phase (dT/dP = -300 K/GPa).</p>
+                </div>
+
+                <!-- Coordination Metric Badges -->
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                  <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+                    <div class="text-[10px] text-slate-400">Zr Cation Coord</div>
+                    <div id="telemetry-coord-zr" class="text-base font-bold text-zirconia-400">8-fold</div>
+                    <div class="text-[9px] text-slate-500 mt-0.5">Octahedral / Fluorite</div>
+                  </div>
+                  <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-center">
+                    <div class="text-[10px] text-slate-400">O Anion Coord</div>
+                    <div id="telemetry-coord-o" class="text-base font-bold text-nuclear-400">4-fold</div>
+                    <div class="text-[9px] text-slate-500 mt-0.5">Tetrahedral</div>
+                  </div>
+                </div>
+
+                <!-- Autostabilization Status Meter -->
+                <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-300 font-semibold flex items-center space-x-1.5">
+                      <i class="fa-solid fa-compress text-sky-400"></i>
+                      <span>Autostabilization Stress:</span>
+                    </span>
+                    <span id="telemetry-stress-label" class="font-mono font-bold text-sky-400">2.5 / 2.5 GPa</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+                    <div id="telemetry-stress-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                  </div>
+                  <div id="telemetry-autostab-status" class="text-xs text-emerald-400 font-medium flex items-center space-x-1.5 pt-1">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Tetragonal phase autostabilized at reactor operating temperature (650 K).</span>
+                  </div>
+                  <p id="telemetry-autostab-text" class="text-[11px] text-slate-400 leading-relaxed border-t border-slate-800/80 pt-2">
+                    Zirconium oxidation has a Pilling-Bedworth ratio of 1.57 (57% volume excess). Inward oxide scale growth against the rigid metallic substrate builds up to 2.5 GPa compressive stress, extending tetragonal phase stability down to LWR operating temperatures (600–650 K).
+                  </p>
+                </div>
+
+                <!-- Thermal Hysteresis Callout -->
+                <div id="telemetry-hysteresis-card" class="hidden bg-amber-950/40 p-3 rounded-xl border border-amber-500/30 text-xs text-amber-200 space-y-1">
+                  <div class="font-bold flex items-center space-x-1.5 text-amber-300">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>200 K Martensitic Hysteresis Zone</span>
+                  </div>
+                  <p class="text-[11px] text-amber-200/80 leading-relaxed">
+                    State is within the 200 K thermal cycling envelope. Due to the 9° martensitic shear, the phase transformation exhibits a strong kinetic nucleation barrier.
+                  </p>
+                </div>
+
+                <!-- 3D Lattice Viewer Bridge Button -->
+                <button onclick="PhaseDiagram.linkTo3DViewer()" class="w-full py-2.5 px-3 bg-gradient-to-r from-zirconia-600 to-zirconia-700 hover:from-zirconia-500 hover:to-zirconia-600 text-white rounded-xl text-xs font-bold shadow-lg transition flex items-center justify-center space-x-2">
+                  <i class="fa-solid fa-cube"></i>
+                  <span>Inspect Active Polymorph in 3D Lattice</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Polymorph Comparison Cards (All 4 Phases) -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
           <div class="border-b border-slate-800 pb-5">
             <h3 class="text-lg font-bold text-white flex items-center space-x-2">
-              <i class="fa-solid fa-cube text-zirconia-500"></i>
-              <span>Zirconia (ZrO₂) Crystal Polymorphs Comparison</span>
+              <i class="fa-solid fa-cubes text-zirconia-500"></i>
+              <span>Zirconia (ZrO₂) Crystal Polymorphs Comparison (4 Phases)</span>
             </h3>
-            <p class="text-slate-400 text-xs mt-1">Zirconia undergoes structural transformations with temperature, radically affecting defect volumes and stress states.</p>
+            <p class="text-slate-400 text-xs mt-1">Zirconia undergoes structural transformations with temperature and pressure, radically affecting defect volumes and stress states.</p>
           </div>
 
-          <!-- Polymorph Cards Side-by-Side -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Polymorph Cards Grid (Monoclinic, Tetragonal, Cubic, Cotunnite) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <!-- Monoclinic -->
-            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4">
-              <div class="flex justify-between items-center">
-                <h4 class="text-sm font-bold text-white flex items-center space-x-2">
-                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-500"></span>
-                  <span>Monoclinic (m-ZrO₂)</span>
-                </h4>
-                <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-violet-400 border border-violet-500/20 font-bold">Stable &lt; 1443 K</span>
+            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                    <span>Monoclinic ($m\text{-ZrO}_2$)</span>
+                  </h4>
+                  <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-violet-400 border border-violet-500/20 font-bold">Stable $&lt; 1205\text{ K}$</span>
+                </div>
+                <div class="relative h-40 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
+                  <img src="images/coordination.png" alt="Monoclinic structure coordinate" class="h-32 object-contain filter drop-shadow-md">
+                </div>
+                <div class="text-xs space-y-1.5 text-slate-300">
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono">$P2_1/c$ (#14)</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">$\text{Zr}$: 7-fold, $\text{O}$: 3 &amp; 4-fold</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Sheared Angle:</span> <span class="text-violet-400 font-mono">$\beta = 99.23^\circ$</span></div>
+                  <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Adopt $+1 / -1$ oxidation state. Small changes with $p_{\text{O}_2}$.</span></div>
+                </div>
               </div>
-              <div class="relative h-44 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
-                <img src="images/coordination.png" alt="Monoclinic structure coordinate" class="h-32 object-contain filter drop-shadow-md">
-              </div>
-              <div class="text-xs space-y-1.5 text-slate-300">
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono"><i>P</i>2<sub>1</sub>/<i>c</i></span></div>
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">Zr: 7-fold, O: 3 & 4-fold</span></div>
-                <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Adopt +1/ -1 oxidation state. Small changes with <i>p</i>O<sub>2</sub></span></div>
-              </div>
+              <button onclick="Lattice3D.setPolymorph('monoclinic'); switchTab('overview')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-violet-300 rounded text-xs font-semibold flex items-center justify-center space-x-1.5 transition">
+                <i class="fa-solid fa-cube text-[10px]"></i>
+                <span>View Monoclinic 3D</span>
+              </button>
             </div>
 
             <!-- Tetragonal -->
-            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4">
-              <div class="flex justify-between items-center">
-                <h4 class="text-sm font-bold text-white flex items-center space-x-2">
-                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-zirconia-500"></span>
-                  <span>Tetragonal (t-ZrO₂)</span>
-                </h4>
-                <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-zirconia-400 border border-zirconia-500/20 font-bold">Stable 1443 - 2643 K</span>
+            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-zirconia-500"></span>
+                    <span>Tetragonal ($t\text{-ZrO}_2$)</span>
+                  </h4>
+                  <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-zirconia-400 border border-zirconia-500/20 font-bold">1205 – 2377 K</span>
+                </div>
+                <div class="relative h-40 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
+                  <img src="images/zr_centre_tet.png" alt="Tetragonal coordination" class="h-32 object-contain filter drop-shadow-md">
+                </div>
+                <div class="text-xs space-y-1.5 text-slate-300">
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono">$P4_2/nmc$ (#137)</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">$\text{Zr}$: 8-fold, $\text{O}$: 4-fold</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Autostabilization:</span> <span class="text-sky-400 font-medium">$\sigma \ge 2.5\text{ GPa}$ / $d &lt; 30\text{ nm}$</span></div>
+                  <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Significant drop under oxidizing conditions ($p_{\text{O}_2}$). Highly stable.</span></div>
+                </div>
               </div>
-              <div class="relative h-44 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
-                <img src="images/zr_centre_tet.png" alt="Tetragonal coordination" class="h-32 object-contain filter drop-shadow-md">
-              </div>
-              <div class="text-xs space-y-1.5 text-slate-300">
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono"><i>P</i>4<sub>2</sub>/<i>nmc</i></span></div>
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">Zr: 8-fold, O: 4-fold</span></div>
-                <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Significant drop under oxidizing conditions. Highly stable.</span></div>
-              </div>
+              <button onclick="Lattice3D.setPolymorph('tetragonal'); switchTab('overview')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-sky-300 rounded text-xs font-semibold flex items-center justify-center space-x-1.5 transition">
+                <i class="fa-solid fa-cube text-[10px]"></i>
+                <span>View Tetragonal 3D</span>
+              </button>
             </div>
 
             <!-- Cubic -->
-            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4">
-              <div class="flex justify-between items-center">
-                <h4 class="text-sm font-bold text-white flex items-center space-x-2">
-                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                  <span>Cubic (c-ZrO₂)</span>
-                </h4>
-                <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-emerald-400 border border-emerald-500/20 font-bold">Stable &gt; 2643 K</span>
+            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>Cubic ($c\text{-ZrO}_2$)</span>
+                  </h4>
+                  <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-emerald-400 border border-emerald-500/20 font-bold">Stable $&gt; 2377\text{ K}$</span>
+                </div>
+                <div class="relative h-40 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
+                  <img src="images/cubic_unitcell.png" alt="Cubic unitcell" class="h-32 object-contain filter drop-shadow-md">
+                </div>
+                <div class="text-xs space-y-1.5 text-slate-300">
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono">$Fm\bar{3}m$ (#225)</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">$\text{Zr}$: 8-fold cube, $\text{O}$: 4-fold tet</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Lattice:</span> <span class="text-emerald-400 font-mono">$a = 5.080\text{ \AA}$</span></div>
+                  <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Extremely sensitive to defect cluster symmetry breaks.</span></div>
+                </div>
               </div>
-              <div class="relative h-44 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
-                <img src="images/cubic_unitcell.png" alt="Cubic unitcell" class="h-32 object-contain filter drop-shadow-md">
+              <button onclick="Lattice3D.setPolymorph('cubic'); switchTab('overview')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded text-xs font-semibold flex items-center justify-center space-x-1.5 transition">
+                <i class="fa-solid fa-cube text-[10px]"></i>
+                <span>View Cubic 3D</span>
+              </button>
+            </div>
+
+            <!-- Cotunnite (High-Pressure Orthorhombic Pnma) -->
+            <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-sm font-bold text-white flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span>Cotunnite ($o\text{-ZrO}_2$)</span>
+                  </h4>
+                  <span class="text-[10px] bg-slate-850 px-2 py-0.5 rounded text-rose-400 border border-rose-500/20 font-bold">Stable $&gt; 15\text{ GPa}$</span>
+                </div>
+                <div class="relative h-40 rounded-lg bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-800/50">
+                  <img src="images/current_phase_diagram.png" alt="Cotunnite high pressure phase diagram" class="h-32 object-contain filter drop-shadow-md">
+                </div>
+                <div class="text-xs space-y-1.5 text-slate-300">
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono">$Pnma$ (#62)</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">$\text{Zr}$: 9-fold, $\text{O}$: 4 &amp; 5-fold</span></div>
+                  <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Packing Density:</span> <span class="text-rose-400 font-medium">$6.72\text{ g/cm}^3$ (Ultra-dense)</span></div>
+                  <div class="flex justify-between pb-1"><span>High Pressure:</span> <span class="text-slate-400">Post-fluorite PbCl₂ structure formed under extreme shock/compression.</span></div>
+                </div>
               </div>
-              <div class="text-xs space-y-1.5 text-slate-300">
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Space Group:</span> <span class="text-white font-medium font-mono"><i>Fm</i><span style="text-decoration: overline;">3</span><i>m</i></span></div>
-                <div class="flex justify-between border-b border-slate-800/50 pb-1.5"><span>Coordination:</span> <span class="text-white font-medium">Zr: 8-fold, O: 4-fold</span></div>
-                <div class="flex justify-between pb-1"><span>Iodine behavior:</span> <span class="text-slate-400">Extremely sensitive to defect cluster symmetry breaks.</span></div>
-              </div>
+              <button onclick="Lattice3D.setPolymorph('cotunnite'); switchTab('overview')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-rose-300 rounded text-xs font-semibold flex items-center justify-center space-x-1.5 transition">
+                <i class="fa-solid fa-cube text-[10px]"></i>
+                <span>View Cotunnite 3D</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
 
-      <!-- ================= ORIGINAL PDF READER ================= -->
-      <section id="tab-reader" class="tab-content space-y-4 hidden">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 h-[750px] flex flex-col">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-              <i class="fa-solid fa-file-pdf text-red-500"></i>
-              <span>Original PhD Thesis PDF Document</span>
-            </h3>
-            <a href="thesis_ak7310_sep_2019.pdf" download="thesis_ak7310_sep_2019.pdf" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-semibold flex items-center space-x-1.5 transition">
-              <i class="fa-solid fa-download"></i>
-              <span>Download PDF</span>
-            </a>
+      <!-- ================= ORIGINAL PDF READER & ACADEMIC COMPANION ================= -->
+      <section id="tab-reader" class="tab-content space-y-6 hidden">
+        <!-- Top Toolbar & Navigation Bar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                <i class="fa-solid fa-file-pdf text-red-500"></i>
+                <span>PhD Thesis Manuscript Reader &amp; Academic Companion</span>
+              </h3>
+              <p class="text-slate-400 text-xs mt-0.5">
+                Official doctoral dissertation: <span class="text-slate-300 font-semibold italic">"Atomistic Simulation of Fission Products in Zirconia Polymorphs"</span> by <span class="text-white font-bold">Alexandros Kenich</span> (Imperial College London, 2020).
+              </p>
+            </div>
+
+            <!-- Edition Switcher & Quick Navigation -->
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center space-x-2">
+                <label for="reader-edition-select" class="text-xs text-slate-400 font-medium">Edition:</label>
+                <select id="reader-edition-select" onchange="switchPdfEdition(this.value)" class="bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-zirconia-500 cursor-pointer">
+                  <option value="thesis.pdf" selected>2020 Conferred Dissertation (232 pp.)</option>
+                  <option value="thesis_ak7310_sep_2019.pdf">2019 Examination Submission (230 pp.)</option>
+                </select>
+              </div>
+
+              <!-- Direct Page Input -->
+              <div class="flex items-center space-x-1.5 bg-slate-950 px-2 py-1 rounded-lg border border-slate-700">
+                <label for="reader-page-input" class="text-[11px] text-slate-400">Page:</label>
+                <input type="number" id="reader-page-input" min="1" max="232" value="24" class="w-14 bg-slate-900 border border-slate-700 rounded text-center text-xs text-white font-bold py-0.5 focus:outline-none focus:border-zirconia-500">
+                <span class="text-[11px] text-slate-400">/ 232</span>
+                <button type="button" onclick="jumpToPageFromInput()" class="px-2 py-0.5 bg-zirconia-600 hover:bg-zirconia-500 text-white rounded text-xs font-semibold transition">Go</button>
+              </div>
+
+              <!-- Download Button -->
+              <a id="reader-download-link" href="thesis.pdf" download="thesis.pdf" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border border-slate-700 transition">
+                <i class="fa-solid fa-download text-xs text-zirconia-400"></i>
+                <span>Download PDF</span>
+              </a>
+            </div>
           </div>
-          <!-- PDF Iframe -->
-          <iframe id="pdf-iframe" src="about:blank" class="w-full flex-1 rounded-lg border border-slate-800" title="PhD Thesis PDF Viewer"></iframe>
+
+          <!-- Quick Chapter Selector Dropdown -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+            <div class="flex items-center space-x-2">
+              <span class="text-slate-400 font-semibold uppercase tracking-wider text-[11px] flex items-center space-x-1">
+                <i class="fa-solid fa-compass text-zirconia-500"></i>
+                <span>Jump to Chapter:</span>
+              </span>
+              <select id="reader-chapter-select" onchange="jumpToChapterFromSelect(this.value)" class="bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-zirconia-500 cursor-pointer max-w-xs sm:max-w-md truncate">
+                <option value="1">Frontmatter (Abstract, Dedication, Contents) — p. i (PDF 1)</option>
+                <option value="24" selected>Chapter 1: Introduction — p. 1 (PDF 24)</option>
+                <option value="42">Chapter 2: Literature Review — p. 19 (PDF 42)</option>
+                <option value="74">Chapter 3: Crystallography and Point Defects — p. 51 (PDF 74)</option>
+                <option value="88">Chapter 4: Computational Methodology — p. 65 (PDF 88)</option>
+                <option value="127">Chapter 5: Structure Properties and Intrinsic Defects — p. 104 (PDF 127)</option>
+                <option value="154">Chapter 6: Iodine Defect Energies and Equilibria — p. 131 (PDF 154)</option>
+                <option value="171">Chapter 7: Radioparagenesis in Tetragonal ZrO₂ — p. 148 (PDF 171)</option>
+                <option value="186">Chapter 8: Summary and Further Work — p. 163 (PDF 186)</option>
+                <option value="196">Bibliography &amp; References — p. 173 (PDF 196)</option>
+                <option value="224">Appendix A: ParaSweep — p. 201 (PDF 224)</option>
+                <option value="225">Appendix B: CASTEP Scripts — p. 202 (PDF 225)</option>
+                <option value="226">Appendix C: Defect Volumes Without Charge Correction — p. 203 (PDF 226)</option>
+                <option value="229">Appendix D: Steady State Iodine Inventory — p. 206 (PDF 229)</option>
+              </select>
+            </div>
+            <div class="text-[11px] text-slate-400">
+              Formula: <span class="font-mono text-zirconia-400 font-bold">PDF Page = Printed Page + 23</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Two-Column Reader Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Chapter Index & Key Findings Outline (4 cols) -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-1.5">
+                  <i class="fa-solid fa-list-ol text-zirconia-500"></i>
+                  <span>Chapter Navigation Outline</span>
+                </h4>
+                <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">8 Ch + 4 App</span>
+              </div>
+
+              <!-- Scrollable Chapter Cards List -->
+              <div id="reader-chapters-container" class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+                <!-- Dynamically populated or rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: PDF Viewer Singleton (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 h-[760px] flex flex-col shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="reader-active-status" class="text-xs font-bold text-white">Viewing Manuscript (Chapter 1: Introduction)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button type="button" onclick="loadPdfPage(24)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-medium transition">
+                  <i class="fa-solid fa-house-chimney text-[10px] mr-1"></i>
+                  <span>Ch 1</span>
+                </button>
+                <button type="button" onclick="togglePdfFullscreen()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-medium transition" title="Toggle Fullscreen">
+                  <i class="fa-solid fa-expand text-[10px]"></i>
+                </button>
+              </div>
+            </div>
+            <!-- Singleton PDF Iframe Required by Existing Contracts -->
+            <iframe id="pdf-iframe" src="about:blank" class="w-full flex-1 rounded-xl border border-slate-800 bg-slate-950" title="PhD Thesis Manuscript PDF Viewer"></iframe>
+          </div>
+        </div>
+
+        <!-- Academic Citation & Multi-Format Exporter Section -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                <i class="fa-solid fa-quote-left text-zirconia-500"></i>
+                <span>Academic Citation &amp; Reference Exporter</span>
+              </h3>
+              <p class="text-slate-400 text-xs mt-0.5">Cite this doctoral research in academic publications, theses, or research reports.</p>
+            </div>
+            <!-- Format Selector Tabs -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs" role="tablist" aria-label="Citation Formats">
+              <button type="button" id="btn-cite-bibtex" onclick="setCitationFormat('bibtex')" class="cite-format-btn px-3 py-1.5 rounded-lg bg-zirconia-500 text-white font-bold shadow-sm transition">BibTeX</button>
+              <button type="button" id="btn-cite-apa" onclick="setCitationFormat('apa')" class="cite-format-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium transition">APA 7th</button>
+              <button type="button" id="btn-cite-ieee" onclick="setCitationFormat('ieee')" class="cite-format-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium transition">IEEE</button>
+              <button type="button" id="btn-cite-chicago" onclick="setCitationFormat('chicago')" class="cite-format-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium transition">Chicago 17th</button>
+              <button type="button" id="btn-cite-ris" onclick="setCitationFormat('ris')" class="cite-format-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-medium transition">RIS / EndNote</button>
+            </div>
+          </div>
+
+          <!-- Formatted Citation Metadata Overview Banner -->
+          <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">Author &amp; Degree</div>
+              <div class="text-white font-bold mt-0.5">Alexandros Kenich, Ph.D.</div>
+              <div class="text-slate-400 text-[11px]">Department of Materials</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">Awarding Institution</div>
+              <div class="text-white font-bold mt-0.5">Imperial College London</div>
+              <div class="text-slate-400 text-[11px]">Submitted September 2019, Conferred 2020</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">Repository &amp; Published Paper</div>
+              <div class="mt-0.5">
+                <a href="https://hdl.handle.net/10044/1/88851" target="_blank" rel="noopener noreferrer" class="text-zirconia-400 hover:underline font-medium">
+                  <span>Spiral Handle: 10044/1/88851</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[9px] ml-1"></i>
+                </a>
+              </div>
+              <div class="text-[11px]">
+                <a href="https://github.com/v1thesource/PhD-Thesis" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white">
+                  <span>GitHub: v1thesource/PhD-Thesis</span>
+                  <i class="fa-brands fa-github text-[10px] ml-1"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Code / Text Citation Block -->
+          <div class="relative">
+            <pre class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs overflow-x-auto text-slate-200 select-all leading-relaxed whitespace-pre"><code id="citation-text-block">@phdthesis{kenich2020zirconia,
+  author       = {Kenich, Alexandros},
+  title        = {Atomistic Simulation of Fission Products in Zirconia Polymorphs},
+  school       = {Imperial College London},
+  department   = {Department of Materials},
+  year         = {2020},
+  month        = {September},
+  note         = {Submitted September 2019, Conferred 2020},
+  url          = {https://hdl.handle.net/10044/1/88851},
+  howpublished = {Imperial College London Spiral Repository}
+}</code></pre>
+          </div>
+
+          <!-- Action Buttons Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <div class="flex items-center space-x-3">
+              <button type="button" id="btn-copy-citation" onclick="copyCitation()" class="px-4 py-2 bg-zirconia-600 hover:bg-zirconia-500 text-white rounded-lg text-xs font-bold transition flex items-center space-x-2 shadow-sm">
+                <i class="fa-solid fa-copy"></i>
+                <span>Copy Citation</span>
+              </button>
+              <button type="button" id="btn-download-bib" onclick="downloadBibFile()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 border border-slate-700">
+                <i class="fa-solid fa-file-arrow-down text-zirconia-400"></i>
+                <span>Download .bib</span>
+              </button>
+              <button type="button" id="btn-download-ris" onclick="downloadRisFile()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 border border-slate-700">
+                <i class="fa-solid fa-file-arrow-down text-emerald-400"></i>
+                <span>Download .ris</span>
+              </button>
+              <!-- Animated Visual Feedback Msg -->
+              <span id="copy-feedback-msg" class="text-xs text-emerald-400 font-bold hidden items-center space-x-1 transition-opacity">
+                <i class="fa-solid fa-check"></i>
+                <span>Copied to clipboard!</span>
+              </span>
+            </div>
+
+            <!-- Spiral Handle External Link -->
+            <div>
+              <a href="https://hdl.handle.net/10044/1/88851" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-400 hover:text-white flex items-center space-x-1.5 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 transition">
+                <i class="fa-solid fa-landmark text-zirconia-400"></i>
+                <span>Spiral Repository (hdl.handle.net/10044/1/88851)</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-slate-400"></i>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
     </div>
   </main>
 
-  <!-- Lightbox Modal for Figures Gallery -->
-  <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4">
-    <div class="relative max-w-4xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row gap-6 p-6" onclick="event.stopPropagation()">
-      <button onclick="closeLightbox()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl z-50">
+  <!-- ================= ACCESSIBLE MODAL LIGHTBOX ================= -->
+  <div id="lightbox" 
+       role="dialog" 
+       aria-modal="true" 
+       aria-labelledby="lightbox-title" 
+       aria-describedby="lightbox-desc" 
+       onclick="closeLightbox()" 
+       class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    
+    <div class="relative max-w-6xl w-full max-h-[92vh] bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col lg:flex-row p-6 gap-6" 
+         onclick="event.stopPropagation()">
+      
+      <!-- Top-Right Close Button with ARIA label -->
+      <button id="lightbox-close" 
+              onclick="closeLightbox()" 
+              aria-label="Close dialog (Escape)" 
+              class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl z-50 p-2 rounded-lg hover:bg-slate-800 transition">
         <i class="fa-solid fa-xmark"></i>
       </button>
-      <!-- Image container -->
-      <div class="flex-1 flex items-center justify-center bg-slate-950 rounded-xl p-4 border border-slate-800/80">
-        <img id="lightbox-img" src="" alt="" class="max-h-[500px] object-contain">
-      </div>
-      <!-- Description panel -->
-      <div class="w-full md:w-80 flex flex-col justify-between">
-        <div class="space-y-4">
-          <span id="lightbox-tag" class="bg-zirconia-500/10 text-zirconia-400 text-[10px] font-bold px-2 py-0.5 rounded border border-zirconia-500/20 uppercase tracking-wider inline-block">Category</span>
-          <h3 id="lightbox-title" class="text-lg font-bold text-white leading-snug">Figure Title</h3>
-          <p id="lightbox-desc" class="text-xs text-slate-400 leading-relaxed">Detailed figure caption goes here.</p>
+
+      <!-- Left: Interactive Image Viewport with Pan & Zoom -->
+      <div class="flex-1 flex flex-col bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden relative">
+        <!-- Pan/Zoom Toolbar -->
+        <div class="absolute top-3 right-3 z-30 flex items-center space-x-1.5 bg-slate-900/90 border border-slate-700/80 rounded-lg p-1 shadow-lg">
+          <button id="lightbox-zoom-in" onclick="zoomLightbox(0.25)" title="Zoom In (+)" aria-label="Zoom in" class="p-1.5 text-slate-300 hover:text-white rounded hover:bg-slate-800 text-xs">
+            <i class="fa-solid fa-magnifying-glass-plus"></i>
+          </button>
+          <button id="lightbox-zoom-out" onclick="zoomLightbox(-0.25)" title="Zoom Out (-)" aria-label="Zoom out" class="p-1.5 text-slate-300 hover:text-white rounded hover:bg-slate-800 text-xs">
+            <i class="fa-solid fa-magnifying-glass-minus"></i>
+          </button>
+          <button id="lightbox-zoom-reset" onclick="resetLightboxZoom()" title="Reset Zoom (0)" aria-label="Reset zoom" class="p-1.5 text-slate-300 hover:text-white rounded hover:bg-slate-800 text-xs">
+            <i class="fa-solid fa-compress"></i>
+          </button>
+          <div class="h-4 w-px bg-slate-700 mx-1"></div>
+          <a id="lightbox-download" href="" download="" title="Download High-Res Image" aria-label="Download image" class="p-1.5 text-zirconia-400 hover:text-white rounded hover:bg-slate-800 text-xs">
+            <i class="fa-solid fa-download"></i>
+          </a>
         </div>
-        <div class="pt-4 border-t border-slate-800 text-[10px] text-slate-500 flex justify-between">
-          <span>PhD Thesis Illustration</span>
-          <span>Fig Reference</span>
+
+        <!-- Previous / Next Navigation Arrows on Viewport -->
+        <button id="lightbox-prev" onclick="prevLightboxFigure()" aria-label="Previous figure (ArrowLeft)" class="absolute left-3 top-1/2 -translate-y-1/2 z-30 p-3 bg-slate-900/80 hover:bg-slate-800 text-white rounded-full border border-slate-700/80 shadow-lg transition">
+          <i class="fa-solid fa-chevron-left text-sm"></i>
+        </button>
+        <button id="lightbox-next" onclick="nextLightboxFigure()" aria-label="Next figure (ArrowRight)" class="absolute right-3 top-1/2 -translate-y-1/2 z-30 p-3 bg-slate-900/80 hover:bg-slate-800 text-white rounded-full border border-slate-700/80 shadow-lg transition">
+          <i class="fa-solid fa-chevron-right text-sm"></i>
+        </button>
+
+        <!-- Image Container with Pan / Drag Support -->
+        <div id="lightbox-img-container" class="w-full flex-1 min-h-[380px] lg:min-h-[500px] flex items-center justify-center p-4 relative cursor-grab select-none overflow-hidden">
+          <div id="lightbox-img-wrapper" class="transition-transform duration-100 ease-out inline-flex items-center justify-center">
+            <img id="lightbox-img" src="" alt="" class="max-h-[480px] max-w-full object-contain pointer-events-none drop-shadow-md">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Detailed Academic Metadata & Caption Panel -->
+      <div class="w-full lg:w-96 flex flex-col justify-between space-y-4">
+        <div class="space-y-4 overflow-y-auto max-h-[70vh] pr-1">
+          <!-- Tag and Chapter Badges -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="lightbox-tag" class="bg-zirconia-500/10 text-zirconia-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-zirconia-500/30 uppercase tracking-wider inline-block">
+              Reactor / Fission
+            </span>
+            <span id="lightbox-chapter" class="bg-slate-800 text-slate-300 text-[10px] font-semibold px-2 py-0.5 rounded border border-slate-700">
+              Chapter 1
+            </span>
+          </div>
+
+          <!-- Figure Title -->
+          <h3 id="lightbox-title" class="text-base font-extrabold text-white leading-snug">
+            Figure Title
+          </h3>
+
+          <!-- KaTeX Auto-Rendered Academic Caption -->
+          <div class="p-3 bg-slate-950/80 rounded-xl border border-slate-800">
+            <p id="lightbox-desc" class="text-xs text-slate-300 leading-relaxed">
+              Detailed figure caption goes here with mathematical rendering.
+            </p>
+          </div>
+
+          <!-- Extended Thesis Metadata -->
+          <div class="space-y-2 text-xs bg-slate-950/60 p-3 rounded-xl border border-slate-800/60">
+            <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Thesis Archive Metadata</div>
+            <div class="flex justify-between border-b border-slate-800/40 pb-1">
+              <span class="text-slate-400">Figure Ref:</span>
+              <span id="lightbox-fig-num" class="text-white font-bold">Fig 1.1</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800/40 pb-1">
+              <span class="text-slate-400">LaTeX Label:</span>
+              <span id="lightbox-label" class="font-mono text-slate-300 text-[11px]">figure:fissionenergy</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800/40 pb-1">
+              <span class="text-slate-400">Image Resolution:</span>
+              <span id="lightbox-dimensions" class="font-mono text-slate-300 text-[11px]">1590 × 1824 · PNG</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Keyboard Shortcuts:</span>
+              <span class="text-slate-300 text-[11px]">← / → / Esc / + / -</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Strip -->
+        <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-500 flex justify-between items-center">
+          <span>Alexandros Kenich (2020)</span>
+          <span class="text-zirconia-400 font-mono" id="lightbox-counter">1 / 54</span>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    // State management
-    let activeTab = 'overview';
-    let currentBrouwerDataset = 'intrinsic_tet';
-    let loadedBrouwerData = null;
-    let brouwerChartInstance = null;
-    let activeGalleryFilter = 'all';
-
-    // Global constant figures array
-    const figures = [
-      {
-        id: 'isotopes',
-        title: 'Te and I Decay Chain and half-lives',
-        tag: 'reactor',
-        src: 'images/Isotopes_and_half-life.png',
-        desc: 'This figure details the fission product tellurium decaying dynamically to Iodine, Xenon, and Cesium. Transmutation forces site transitions and introduces massive mismatch stresses.'
-      },
-      {
-        id: 'zirconia_phase',
-        title: 'Zirconia Crystal Phases Binary Diagram',
-        tag: 'crystal',
-        src: 'images/zirconiaphasediagram.png',
-        desc: 'Zirconia binary phase diagram showing transformations from monoclinic, tetragonal, to cubic depending on temperature and composition stabilizers.'
-      },
-      {
-        id: 'te_decay',
-        title: 'Tellurium-132 Transmutation Sequence',
-        tag: 'reactor',
-        src: 'images/te_decay_chain2.png',
-        desc: 'Illustrating nuclear decay chains starting with tellurium precursor atoms decaying by beta minus decays to radioactive iodine.'
-      },
-      {
-        id: 'fuel_assembly',
-        title: 'Nuclear Reactor Fuel Assembly Schematic',
-        tag: 'reactor',
-        src: 'images/fuelassembly.png',
-        desc: 'Core architecture schematic showing fuel rods cladded in Zr-alloy and held together in spacing grids.'
-      },
-      {
-        id: 'fuel_cladding_crack',
-        title: 'Pellet Cladding Interaction Cladding Crack',
-        tag: 'defects',
-        src: 'images/fuelcladdingcrack.png',
-        desc: 'In-pile cladding failure cross-section demonstrating crack initiation on the inner oxide surface promoted by fission product iodine corridor corrosion.'
-      },
-      {
-        id: 'coordination_guide',
-        title: 'ZrO₂ Atomic Coordination Comparison',
-        tag: 'crystal',
-        src: 'images/coordination.png',
-        desc: 'Structural details showing oxygen and zirconium coordination changes within monoclinic and tetragonal unit cells.'
-      }
-    ];
-
-    // Isotope yield parameters
-    const isotopeData = [
-      { mass: '130', yield: 1.61, halfLife: 'Stable', lambda: 0 },
-      { mass: '131', yield: 2.80, halfLife: '8.02 days', lambda: 1.0e-6 },
-      { mass: '132', yield: 4.31, halfLife: '2.29 hours', lambda: 8.41e-5 },
-      { mass: '133', yield: 6.70, halfLife: '20.8 hours', lambda: 9.26e-6 },
-      { mass: '134', yield: 7.84, halfLife: '52.5 mins', lambda: 2.20e-4 },
-      { mass: '135', yield: 6.54, halfLife: '6.57 hours', lambda: 2.93e-5 },
-      { mass: '136', yield: 3.10, halfLife: '83 seconds', lambda: 8.35e-3 },
-      { mass: '137', yield: 0.16, halfLife: '24 seconds', lambda: 2.89e-2 },
-      { mass: '138', yield: 0.01, halfLife: '6.5 seconds', lambda: 1.07e-1 }
-    ];
-
-    // Color palettes for Brouwer defect series
-    const defectColors = {
-      'electrons': '#10b981', // green
-      'holes': '#ef4444', // red
-      'VO{2}': '#38bdf8', // sky blue
-      'Oi{-2}': '#f59e0b', // amber
-      'Oi{-1}': '#fbbf24',
-      'Oi{0}': '#fef08a',
-      'VM{-4}': '#ec4899', // pink
-      'VM{-3}': '#f472b6',
-      'VM{-2}': '#fbcfe8',
-      'Mi{4}': '#8b5cf6', // purple
-      'Mi{3}': '#a78bfa',
-      'Mi{2}': '#c4b5fd'
-    };
-
-    // Fallback colors for unknown columns
-    function getSeriesColor(name) {
-      if (defectColors[name]) return defectColors[name];
-      // Generate a deterministically stable high contrast color
-      let hash = 0;
-      for (let i = 0; i < name.length; i++) {
-        hash = name.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      const h = Math.abs(hash % 360);
-      const color = `hsl(${h}, 80%, 60%)`;
-      defectColors[name] = color;
-      return color;
-    }
-
-    // --- Three.js 3D Lattice Simulator ---
-    let latticeScene, latticeCamera, latticeRenderer;
-    let centralDopantAtom;
-    let zrCationSpheres = [];
-    let oAnionSpheres = [];
-    let strainLines = [];
-    let latticeGroup;
-    let isDragging = false;
-    let previousMousePosition = { x: 0, y: 0 };
-    let targetRotationX = 0.2;
-    let targetRotationY = 0;
-
-    // Initial relaxed positions for tetragonal ZrO2 unit cell
-    const baseAtomPositions = {
-      cations: [
-        { x: -2.0, y: -2.0, z: -2.8 },
-        { x: 2.0, y: -2.0, z: -2.8 },
-        { x: -2.0, y: 2.0, z: -2.8 },
-        { x: 2.0, y: 2.0, z: -2.8 },
-        { x: -2.0, y: -2.0, z: 2.8 },
-        { x: 2.0, y: -2.0, z: 2.8 },
-        { x: -2.0, y: 2.0, z: 2.8 },
-        { x: 2.0, y: 2.0, z: 2.8 },
-        { x: 0, y: 0, z: -2.8 },
-        { x: 0, y: 0, z: 2.8 }
-      ],
-      anions: [
-        { x: -1.0, y: 0, z: -1.4 },
-        { x: 1.0, y: 0, z: -1.4 },
-        { x: 0, y: -1.0, z: 1.4 },
-        { x: 0, y: 1.0, z: 1.4 },
-        { x: 0, y: -1.0, z: -1.4 },
-        { x: 0, y: 1.0, z: -1.4 },
-        { x: -1.0, y: -1.0, z: 0 },
-        { x: 1.0, y: 1.0, z: 0 }
-      ]
-    };
-
-    // Animation target states for Tellurium, Iodine, Xenon, Cesium
-    const decayTargetStates = {
-      te: { radius: 0.55, strain: 0.0, color: 0xe07a5f, text: "Te (precursor)", sitePos: { x: 0, y: 1.0, z: 1.4 } },
-      i:  { radius: 0.82, strain: 0.15, color: 0x8ecae6, text: "I (Decay 1)", sitePos: { x: 0, y: 1.0, z: 1.4 } },
-      xe: { radius: 1.25, strain: 0.42, color: 0x4895ef, text: "Xe (Decay 2)", sitePos: { x: 0, y: 0, z: 2.8 } },
-      cs: { radius: 1.10, strain: 0.33, color: 0x06d6a0, text: "Cs (Decay 3)", sitePos: { x: 0, y: 0, z: 2.8 } }
-    };
-
-    let animationState = {
-      currentRadius: 0.55,
-      targetRadius: 0.55,
-      currentStrain: 0.0,
-      targetStrain: 0.0,
-      currentColor: new THREE.Color(0xe07a5f),
-      targetColor: new THREE.Color(0xe07a5f),
-      currentPos: new THREE.Vector3(0, 1.0, 1.4),
-      targetPos: new THREE.Vector3(0, 1.0, 1.4)
-    };
-
-    function init3DLattice() {
-      const container = document.getElementById('lattice-3d-container');
-      if (!container) return;
-
-      const width = container.clientWidth || 400;
-      const height = container.clientHeight || 384;
-
-      // Create Scene
-      latticeScene = new THREE.Scene();
-      latticeScene.background = new THREE.Color(0x020617); // bg-slate-950
-
-      // Create Camera
-      latticeCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-      latticeCamera.position.set(0, 5, 10);
-      latticeCamera.lookAt(0, 0, 0);
-
-      // Create Renderer
-      latticeRenderer = new THREE.WebGLRenderer({ antialias: true });
-      latticeRenderer.setSize(width, height);
-      latticeRenderer.setPixelRatio(window.devicePixelRatio);
-      latticeRenderer.domElement.style.width = '100%';
-      latticeRenderer.domElement.style.height = '100%';
-      latticeRenderer.domElement.style.display = 'block';
-      latticeRenderer.domElement.style.cursor = 'grab';
-      container.appendChild(latticeRenderer.domElement);
-
-      // Pointer drag listeners for manual 3D rotation
-      const dom = latticeRenderer.domElement;
-      dom.addEventListener('pointerdown', (e) => {
-        isDragging = true;
-        previousMousePosition = { x: e.clientX, y: e.clientY };
-        dom.style.cursor = 'grabbing';
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const deltaX = e.clientX - previousMousePosition.x;
-        const deltaY = e.clientY - previousMousePosition.y;
-        targetRotationY += deltaX * 0.008;
-        targetRotationX += deltaY * 0.008;
-        previousMousePosition = { x: e.clientX, y: e.clientY };
-      });
-
-      window.addEventListener('pointerup', () => {
-        isDragging = false;
-        if (dom) dom.style.cursor = 'grab';
-      });
-
-      // Create Lights
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-      latticeScene.add(ambientLight);
-
-      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
-      dirLight1.position.set(5, 10, 7);
-      latticeScene.add(dirLight1);
-
-      const dirLight2 = new THREE.DirectionalLight(0x0ea5e9, 0.3); // sky blue accent
-      dirLight2.position.set(-5, -5, -5);
-      latticeScene.add(dirLight2);
-
-      // Main Group holding crystal structure
-      latticeGroup = new THREE.Group();
-      latticeGroup.rotation.x = targetRotationX;
-      latticeScene.add(latticeGroup);
-
-      // Build Tetragonal unit cell boundaries (bonds/lines)
-      const borderMaterial = new THREE.LineBasicMaterial({ color: 0x334155, linewidth: 1 });
-      const borderGeometry = new THREE.BoxGeometry(4, 4, 5.6);
-      const wireframe = new THREE.WireframeGeometry(borderGeometry);
-      const borderLine = new THREE.LineSegments(wireframe, borderMaterial);
-      latticeGroup.add(borderLine);
-
-      // Generate Cations (Zr) - Silver/Grey Spheres
-      const zrGeometry = new THREE.SphereGeometry(0.35, 32, 32);
-      const zrMaterial = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.2, metalness: 0.8 });
-      baseAtomPositions.cations.forEach(pos => {
-        const mesh = new THREE.Mesh(zrGeometry, zrMaterial);
-        mesh.position.set(pos.x, pos.y, pos.z);
-        latticeGroup.add(mesh);
-        zrCationSpheres.push({ mesh, basePos: pos });
-      });
-
-      // Generate Oxygen Anions (O) - Red Spheres (excluding vacancy site at {0, 1.0, 1.4})
-      const oGeometry = new THREE.SphereGeometry(0.25, 32, 32);
-      const oMaterial = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
-      baseAtomPositions.anions.forEach(pos => {
-        if (pos.x === 0 && pos.y === 1.0 && pos.z === 1.4) return; // Anion site occupied by dopant
-        const mesh = new THREE.Mesh(oGeometry, oMaterial);
-        mesh.position.set(pos.x, pos.y, pos.z);
-        latticeGroup.add(mesh);
-        oAnionSpheres.push({ mesh, basePos: pos });
-      });
-
-      // Generate Dopant Defect Atom (starts at Oxygen Anion site {0, 1.0, 1.4})
-      const dopantGeometry = new THREE.SphereGeometry(1.0, 32, 32); // Radius scaled by anim state
-      const dopantMaterial = new THREE.MeshStandardMaterial({ color: 0xe07a5f, roughness: 0.3, metalness: 0.3 });
-      centralDopantAtom = new THREE.Mesh(dopantGeometry, dopantMaterial);
-      centralDopantAtom.position.copy(animationState.currentPos);
-      latticeGroup.add(centralDopantAtom);
-
-      // Draw tension lines from Central Dopant to nearest Oxygen Anions
-      baseAtomPositions.anions.forEach((pos, idx) => {
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([
-          animationState.currentPos.clone(),
-          new THREE.Vector3(pos.x, pos.y, pos.z)
-        ]);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0xe07a5f, transparent: true, opacity: 0.6 });
-        const line = new THREE.Line(lineGeo, lineMat);
-        latticeGroup.add(line);
-        strainLines.push({ line, targetPos: pos, basePos: pos });
-      });
-
-      // Start animation loop
-      animate3DLattice();
-
-      // Handle Resize
-      window.addEventListener('resize', onLatticeResize);
-    }
-
-    function onLatticeResize() {
-      const container = document.getElementById('lattice-3d-container');
-      if (!container || !latticeRenderer) return;
-      const width = container.clientWidth || 400;
-      const height = container.clientHeight || 384;
-      latticeCamera.aspect = width / height;
-      latticeCamera.updateProjectionMatrix();
-      latticeRenderer.setSize(width, height);
-    }
-
-    function animate3DLattice() {
-      requestAnimationFrame(animate3DLattice);
-
-      // Rotate crystal structure smoothly
-      if (latticeGroup) {
-        if (!isDragging) {
-          targetRotationY += 0.004; // slow auto-spin when idle
-        }
-        latticeGroup.rotation.y += (targetRotationY - latticeGroup.rotation.y) * 0.1;
-        latticeGroup.rotation.x += (targetRotationX - latticeGroup.rotation.x) * 0.1;
-      }
-
-      // Smooth interpolation (lerp) towards target radii, positions and strain states
-      animationState.currentRadius += (animationState.targetRadius - animationState.currentRadius) * 0.08;
-      animationState.currentStrain += (animationState.targetStrain - animationState.currentStrain) * 0.08;
-      animationState.currentColor.lerp(animationState.targetColor, 0.08);
-      animationState.currentPos.lerp(animationState.targetPos, 0.08);
-
-      // Apply scaled values and position to Dopant Atom
-      if (centralDopantAtom) {
-        centralDopantAtom.position.copy(animationState.currentPos);
-        centralDopantAtom.scale.setScalar(animationState.currentRadius);
-        centralDopantAtom.material.color.copy(animationState.currentColor);
-      }
-
-      // Animate outward push on nearest neighboring Anions (Oxygen spheres)
-      oAnionSpheres.forEach(anion => {
-        const factor = 1.0 + animationState.currentStrain * 0.8; // Outward displacement scaling
-        anion.mesh.position.set(
-          anion.basePos.x * factor,
-          anion.basePos.y * factor,
-          anion.basePos.z * factor
-        );
-      });
-
-      // Animate outward push on nearest Cations
-      zrCationSpheres.forEach(cation => {
-        const factor = 1.0 + animationState.currentStrain * 0.3; // Smaller displacement for further metal ions
-        cation.mesh.position.set(
-          cation.basePos.x * factor,
-          cation.basePos.y * factor,
-          cation.basePos.z * factor
-        );
-      });
-
-      // Update strain/force lines coordinates and change colors based on tension
-      strainLines.forEach(sLine => {
-        const factor = 1.0 + animationState.currentStrain * 0.8;
-        const currentEnd = new THREE.Vector3(
-          sLine.basePos.x * factor,
-          sLine.basePos.y * factor,
-          sLine.basePos.z * factor
-        );
-        sLine.line.geometry.setFromPoints([animationState.currentPos.clone(), currentEnd]);
-
-        // Color transition based on strain
-        const strainRatio = Math.min(1.0, Math.max(0.0, animationState.currentStrain / 0.42));
-        const glowColor = new THREE.Color().lerpColors(
-          new THREE.Color(0x334155), // Neutral slate
-          new THREE.Color(0xef4444), // Intense Red
-          strainRatio
-        );
-        sLine.line.material.color.copy(glowColor);
-        sLine.line.material.opacity = 0.3 + animationState.currentStrain * 1.5;
-      });
-
-      // Render Scene
-      if (latticeRenderer) {
-        latticeRenderer.render(latticeScene, latticeCamera);
-      }
-    }
-
-    // Initialize Page
-    window.addEventListener('DOMContentLoaded', () => {
-      switchTab('overview');
-      calculateIodine();
-      buildFiguresGallery();
-      init3DLattice(); // Load 3D WebGL crystal Lattice
-    });
-
-    function calculateIodine() {
-      const Pe = parseFloat(document.getElementById('param-pe').value);
-      const eta = parseFloat(document.getElementById('param-eta').value) / 100;
-      const fluxVal = parseFloat(document.getElementById('param-flux').value); // in units of 10^13
-      const assemblies = parseInt(document.getElementById('param-assemblies').value);
-
-      // Update slider label displays
-      document.getElementById('pe-val').innerText = `${Pe} MWe`;
-      document.getElementById('eta-val').innerText = `${(eta * 100).toFixed(1)}%`;
-      document.getElementById('flux-val').innerText = `${fluxVal.toFixed(2)} × 10¹³ n/cm²s`;
-      document.getElementById('assemblies-val').innerText = assemblies;
-
-      // 1. Thermal Power
-      const Pt = Pe / eta;
-      document.getElementById('out-pt').innerText = `${Pt.toFixed(0)} MWt`;
-
-      // 2. Mean Fission Rate f
-      const Efission = 170.0 * 1e6 * 1.602176634e-19; // Joules per fission
-      const fRate = (Pt * 1e6) / Efission;
-      document.getElementById('out-f').innerText = `${fRate.toExponential(2)} s⁻¹`;
-
-      // 3. Sigma absorption
-      const phi = fluxVal * 1e13;
-      const sigmaAbsorption = 100.0 * 1e-24; // 100 barns to cm^2
-      const captureLoss = phi * sigmaAbsorption;
-      document.getElementById('out-sigma').innerText = `${captureLoss.toExponential(2)} s⁻¹`;
-
-      // 4. Calculate for each isotope and build rows
-      const tbody = document.getElementById('isotope-table-body');
-      tbody.innerHTML = '';
-
-      let totalMass = 0;
-      const avogadro = 6.02214076e23;
-
-      isotopeData.forEach(iso => {
-        let massInGrams = 0;
-        if (iso.lambda > 0) {
-          // Atoms = fRate * (yield/100) / (lambda + captureLoss)
-          const atoms = (fRate * (iso.yield / 100)) / (iso.lambda + captureLoss); // Including absorption loss
-          const moles = atoms / avogadro;
-          massInGrams = moles * parseFloat(iso.mass);
-          totalMass += massInGrams;
-        }
-
-        const row = document.createElement('tr');
-        row.className = "hover:bg-slate-800/30 transition-colors border-b border-slate-800/40";
-        row.innerHTML = `
-          <td class="px-4 py-3 font-semibold text-white">I-${iso.mass}</td>
-          <td class="px-4 py-3 text-slate-300">${iso.yield.toFixed(2)}%</td>
-          <td class="px-4 py-3 text-slate-400">${iso.halfLife}</td>
-          <td class="px-4 py-3 text-slate-400 font-mono">${iso.lambda === 0 ? '0' : iso.lambda.toExponential(2)}</td>
-          <td class="px-4 py-3 text-right font-bold text-zirconia-400">${massInGrams === 0 ? 'Stable' : massInGrams.toFixed(4) + ' g'}</td>
-        `;
-        tbody.appendChild(row);
-      });
-
-      // Update total mass card
-      document.getElementById('total-iodine-mass').innerText = `${totalMass.toFixed(2)} g`;
-      const perAssembly = totalMass / assemblies;
-      document.getElementById('average-per-assembly').innerText = `${perAssembly.toFixed(2)} g per Assembly`;
-    }
-
-    // --- Tab 4: Figures Gallery ---
-    function buildFiguresGallery() {
-      const grid = document.getElementById('gallery-grid');
-      grid.innerHTML = '';
-
-      const query = document.getElementById('gallery-search').value.toLowerCase();
-
-      const filtered = figures.filter(fig => {
-        // Tag filter
-        if (activeGalleryFilter !== 'all' && fig.tag !== activeGalleryFilter) return false;
-        // Text search filter
-        if (query) {
-          const matchTitle = fig.title.toLowerCase().includes(query);
-          const matchDesc = fig.desc.toLowerCase().includes(query);
-          return matchTitle || matchDesc;
-        }
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full py-12 text-center text-slate-500 text-xs">
-            <i class="fa-solid fa-face-frown text-2xl mb-2.5 block text-slate-600"></i>
-            <span>No figures match your filters or search query.</span>
-          </div>
-        `;
-        return;
-      }
-
-      filtered.forEach(fig => {
-        const tagNames = { crystal: 'Crystallography', reactor: 'Reactor/Fission', defects: 'Defects' };
-        const card = document.createElement('div');
-        card.className = "group bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg hover:border-zirconia-500/50 hover:shadow-zirconia-500/5 transition-all duration-300 cursor-pointer flex flex-col justify-between";
-        card.onclick = () => openLightbox(fig);
-        card.innerHTML = `
-          <div class="relative h-48 bg-slate-950 flex items-center justify-center overflow-hidden border-b border-slate-850">
-            <img class="fig-img h-40 max-w-full object-contain group-hover:scale-105 transition-transform duration-300">
-            <span class="fig-tag absolute top-3 left-3 bg-slate-900/90 text-slate-300 border border-slate-800 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider"></span>
-          </div>
-          <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
-            <h4 class="fig-title text-xs font-bold text-white group-hover:text-zirconia-400 transition-colors duration-200 line-clamp-1"></h4>
-            <p class="fig-desc text-[11px] text-slate-400 line-clamp-2 leading-relaxed flex-1"></p>
-            <div class="pt-2 text-[10px] text-zirconia-500 font-bold flex items-center space-x-1 justify-end">
-              <span>Inspect Figure</span>
-              <i class="fa-solid fa-arrow-right-long"></i>
-            </div>
-          </div>
-        `;
-
-        const img = card.querySelector('.fig-img');
-        img.src = fig.src;
-        img.alt = fig.title;
-
-        card.querySelector('.fig-tag').textContent = tagNames[fig.tag] || '';
-        card.querySelector('.fig-title').textContent = fig.title || '';
-        card.querySelector('.fig-desc').textContent = fig.desc || '';
-
-        grid.appendChild(card);
-      });
-    }
-
-    function setGalleryFilter(filterName) {
-      activeGalleryFilter = filterName;
-
-      // Update filter tabs styling
-      document.querySelectorAll('.gallery-tag-btn').forEach(btn => {
-        btn.className = "gallery-tag-btn px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-medium hover:text-white transition-all";
-      });
-      const activeBtn = document.getElementById(`tag-filter-${filterName}`);
-      if (activeBtn) {
-        activeBtn.className = "gallery-tag-btn px-3 py-1 bg-zirconia-500 text-white rounded-full text-xs font-medium shadow-md transition-all";
-      }
-
-      buildFiguresGallery();
-    }
-
-
-    function openLightbox(fig) {
-      const tagNames = { crystal: 'Crystallography Reference', reactor: 'Reactor Physics & Fission Yields', defects: 'Materials Defects & Cracking' };
-
-      document.getElementById('lightbox-img').src = fig.src;
-      document.getElementById('lightbox-tag').innerText = tagNames[fig.tag];
-      document.getElementById('lightbox-title').innerText = fig.title;
-      document.getElementById('lightbox-desc').innerText = fig.desc;
-
-      const lightbox = document.getElementById('lightbox');
-      lightbox.classList.remove('hidden');
-      lightbox.classList.add('flex');
-    }
-
-    function closeLightbox() {
-      const lightbox = document.getElementById('lightbox');
-      lightbox.classList.remove('flex');
-      lightbox.classList.add('hidden');
-    }
-
-    // Theme Switcher
-    function toggleTheme() {
-      const html = document.documentElement;
-      const themeIcon = document.getElementById('theme-icon');
-      if (html.classList.contains('dark')) {
-        html.classList.remove('dark');
-        themeIcon.className = 'fa-solid fa-moon';
-      } else {
-        html.classList.add('dark');
-        themeIcon.className = 'fa-solid fa-sun';
-      }
-      // Re-render chart with new styles if active
-      if (activeTab === 'brouwer') {
-        renderBrouwerChart();
-      }
-    }
-
-    // Toggle Mobile Sidebar
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebar-overlay');
-      sidebar.classList.toggle('-translate-x-full');
-      overlay.classList.toggle('hidden');
-    }
-
-    // Switch Tab Views
-    function switchTab(tabId) {
-      activeTab = tabId;
-
-      // Update sidebar nav style
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-slate-800', 'text-zirconia-500', 'border-zirconia-500', 'shadow-md');
-        btn.classList.add('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-white', 'border-transparent');
-      });
-      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-      if (activeBtn) {
-        activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-white', 'border-transparent');
-        activeBtn.classList.add('bg-slate-800', 'text-zirconia-500', 'border-zirconia-500', 'shadow-md');
-      }
-
-      // Hide/Show tab contents
-      document.querySelectorAll('.tab-content').forEach(content => {
-        content.classList.add('hidden');
-      });
-      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-
-      // Update Top Nav Header
-      const headerTitle = document.getElementById('header-title');
-      const headerSubtitle = document.getElementById('header-subtitle');
-
-      const tabNames = {
-        overview: { title: 'Interactive Thesis Reader', subtitle: 'dashboard overview' },
-        brouwer: { title: 'Defect Brouwer Diagrams', subtitle: 'dft defect chemistry' },
-        calculator: { title: 'Steady-State Iodine Calculator', subtitle: 'reactor physics model' },
-        gallery: { title: 'Figures and Visual Captions', subtitle: 'illustrated results' },
-        polymorph: { title: 'Zirconia Crystallography Guide', subtitle: 'structural polymorphs' },
-        reader: { title: 'Full Thesis Document (PDF)', subtitle: 'official raw manuscript' }
-      };
-
-      headerTitle.innerText = tabNames[tabId].title;
-      headerSubtitle.innerText = tabNames[tabId].subtitle;
-
-      // Special Tab Initiations
-      if (tabId === 'brouwer' && !loadedBrouwerData) {
-        loadBrouwerDataset(currentBrouwerDataset);
-      }
-
-      if (tabId === 'reader') {
-        const iframe = document.getElementById('pdf-iframe');
-        if (iframe && (iframe.src === 'about:blank' || iframe.getAttribute('src') === 'about:blank')) {
-          iframe.src = 'thesis_ak7310_sep_2019.pdf';
-        }
-      }
-
-      // Close mobile drawer if open
-      const sidebar = document.getElementById('sidebar');
-      if (!sidebar.classList.contains('-translate-x-full')) {
-        toggleSidebar();
-      }
-    }
-
-    // --- Tab 1: Transmutation Simulator logic ---
-    let transmutationStep = 0; // 0: Te, 1: I, 2: Xe, 3: Cs
-
-    const transmutationData = [
-      {
-        id: 'te',
-        name: 'Te',
-        fullName: 'Tellurium',
-        explainer: "Tellurium (Te) initial state: occupying oxygen vacancies. Atomic volume mismatch is minimal (2.74 Å³). It behaves similarly to standard lattice oxygen.",
-        state: decayTargetStates.te
-      },
-      {
-        id: 'i',
-        name: 'I',
-        fullName: 'Iodine',
-        explainer: "Te decays to Iodine (I): defect preference remains on Oxygen Site but relaxation volume skyrockets to 29.90 Å³ (an increase of over 10x!). Cladding lattice experiences massive initial outward stress.",
-        state: decayTargetStates.i
-      },
-      {
-        id: 'xe',
-        name: 'Xe',
-        fullName: 'Xenon',
-        explainer: "Iodine subsequently decays to Xenon (Xe): the giant inert gas cannot fit on an O site. It migrates preferentially to a Zirconium cation site, creating a massive relaxation volume expansion of 115.50 Å³, creating peak micro-tensile stresses.",
-        state: decayTargetStates.xe
-      },
-      {
-        id: 'cs',
-        name: 'Cs',
-        fullName: 'Cesium',
-        explainer: "Finally, Xenon decays to Cesium (Cs): highly reactive Cs remains stable on Zr sites with a relaxation volume of 90.37 Å³, leaving behind permanently stressed, cracked, and damaged cladding matrices.",
-        state: decayTargetStates.cs
-      }
-    ];
-
-    function applyTransmutationStep(stepIndex) {
-      transmutationStep = (stepIndex + transmutationData.length) % transmutationData.length;
-      const data = transmutationData[transmutationStep];
-
-      // 1. Highlight active element card
-      document.querySelectorAll('.element-card').forEach(card => {
-        card.classList.add('opacity-60');
-        card.classList.remove('scale-105', 'border-nuclear-500', 'shadow-nuclear-500/20');
-      });
-      const activeCard = document.getElementById(`element-${data.id}`);
-      if (activeCard) {
-        activeCard.classList.remove('opacity-60');
-        activeCard.classList.add('scale-105', 'border-nuclear-500', 'shadow-nuclear-500/20');
-      }
-
-      // 2. Explainer text update
-      document.getElementById('transmutation-explainer').innerText = data.explainer;
-
-      // 3. Trigger 3D target state transition
-      animationState.targetRadius = data.state.radius;
-      animationState.targetStrain = data.state.strain;
-      animationState.targetColor = new THREE.Color(data.state.color);
-      if (data.state.sitePos) {
-        animationState.targetPos = new THREE.Vector3(data.state.sitePos.x, data.state.sitePos.y, data.state.sitePos.z);
-      }
-
-      // 4. Update strain value display
-      document.getElementById('lattice-strain-val').innerText = `${(data.state.strain * 100).toFixed(2)}%`;
-
-      // 5. Update legend indicator
-      const legendColor = document.getElementById('legend-defect-color');
-      const legendText = document.getElementById('legend-defect-text');
-      if (legendColor && legendText) {
-        legendColor.style.backgroundColor = '#' + data.state.color.toString(16).padStart(6, '0');
-        legendText.innerText = `Dopant (${data.id.toUpperCase()})`;
-      }
-
-      // 6. Update step button text
-      const stepBtnText = document.getElementById('step-btn-text');
-      if (stepBtnText) {
-        stepBtnText.innerText = `Next Decay Step (${transmutationStep + 1}/4)`;
-      }
-    }
-
-    function nextTransmutationStep() {
-      applyTransmutationStep(transmutationStep + 1);
-    }
-
-    function prevTransmutationStep() {
-      applyTransmutationStep(transmutationStep - 1);
-    }
-
-    function resetTransmutation() {
-      applyTransmutationStep(0);
-    }
-
-    // --- Tab 2: Brouwer Diagram dynamic plotter ---
-    async function loadBrouwerDataset(datasetId) {
-      currentBrouwerDataset = datasetId;
-
-      // Update UI button highlights
-      document.querySelectorAll('.brouwer-env-btn').forEach(btn => {
-        btn.className = "brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/50 hover:text-white border-l-4 border-transparent";
-      });
-      const activeBtn = document.getElementById(`btn-env-${datasetId}`);
-      if (activeBtn) {
-        activeBtn.className = "brouwer-env-btn w-full text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 border-l-4 border-zirconia-500 text-white shadow";
-      }
-
-      // Update title text
-      const titles = {
-        intrinsic_tet: 'Intrinsic Tetragonal Zirconia',
-        'te_tet_10-3': 'Tetragonal ZrO₂ with Te (10⁻³)',
-        'xe_tet_10-3': 'Tetragonal ZrO₂ with Xe (10⁻³)',
-        'cs_tet_10-3': 'Tetragonal ZrO₂ with Cs (10⁻³)'
-      };
-      document.getElementById('chart-title').innerText = `Brouwer Diagram: ${titles[datasetId]}`;
-
-      try {
-        const response = await fetch(`dat/${datasetId}.dat`);
-        if (!response.ok) throw new Error(`Could not load dat/${datasetId}.dat file.`);
-        const text = await response.text();
-        parseBrouwerData(text);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function parseBrouwerData(rawText) {
-      const rawLines = rawText.split('\n');
-      const lines = [];
-      for (let i = 0; i < rawLines.length; i++) {
-        const trimmed = rawLines[i].trim();
-        if (trimmed.length > 0) {
-          lines.push(trimmed);
-        }
-      }
-      if (lines.length === 0) return;
-
-      const headers = lines[0].split(/\s+/);
-      const dataPoints = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const parts = lines[i].split(/\s+/).map(Number);
-        if (parts.length === headers.length) {
-          const point = {};
-          headers.forEach((h, index) => {
-            point[h] = parts[index];
-          });
-          dataPoints.push(point);
-        }
-      }
-
-      loadedBrouwerData = {
-        headers: headers,
-        points: dataPoints
-      };
-
-      populateDefectSeriesList();
-      renderBrouwerChart();
-    }
-
-    function populateDefectSeriesList() {
-      const container = document.getElementById('series-checkboxes-container');
-      container.innerHTML = '';
-
-      if (!loadedBrouwerData) return;
-
-      // Filter headers to only include toggleable concentrations
-      const excludelist = ['pO2', 'mew_e', 'Stoich'];
-      const printableHeaders = loadedBrouwerData.headers.filter(h => !excludelist.includes(h));
-
-      // Choose default active ones (electrons, holes, main vacancies)
-      const defaultActive = new Set(['electrons', 'holes', 'VO{2}', 'Oi{-2}', 'TesubO{2}', 'TesubO{1}', 'XesubZr{-4}', 'CssubZr{-3}']);
-
-      printableHeaders.forEach(h => {
-        const isActive = defaultActive.has(h) || h.startsWith('Te') || h.startsWith('Xe') || h.startsWith('Cs');
-        const color = getSeriesColor(h);
-
-        const wrapper = document.createElement('label');
-        wrapper.className = "flex items-center space-x-2.5 py-1 px-1.5 rounded hover:bg-slate-800/40 cursor-pointer text-slate-300 transition-colors duration-100";
-
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = h;
-        input.checked = isActive;
-        input.onchange = renderBrouwerChart;
-        input.className = 'defect-checkbox h-3.5 w-3.5 rounded bg-slate-950 border-slate-800 accent-zirconia-500';
-
-        const colorSpan = document.createElement('span');
-        colorSpan.className = 'inline-block w-2.5 h-2.5 rounded-full';
-        colorSpan.style.backgroundColor = color;
-
-        const textSpan = document.createElement('span');
-        textSpan.className = 'text-xs font-mono font-medium';
-        textSpan.textContent = h;
-
-        wrapper.appendChild(input);
-        wrapper.appendChild(colorSpan);
-        wrapper.appendChild(textSpan);
-
-        container.appendChild(wrapper);
-      });
-    }
-
-    function toggleAllDefectSeries(state) {
-      document.querySelectorAll('.defect-checkbox').forEach(cb => cb.checked = state);
-      renderBrouwerChart();
-    }
-
-    function renderBrouwerChart() {
-      if (!loadedBrouwerData) return;
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
-      const textColor = isDark ? '#94a3b8' : '#475569';
-
-      // Get active checkboxes
-      const selectedSeries = Array.from(document.querySelectorAll('.defect-checkbox'))
-        .filter(cb => cb.checked)
-        .map(cb => cb.value);
-
-      const xData = loadedBrouwerData.points.map(p => p.pO2);
-
-      const datasets = selectedSeries.map(s => {
-        const color = getSeriesColor(s);
-        return {
-          label: s,
-          data: loadedBrouwerData.points.map(p => ({ x: p.pO2, y: p[s] })),
-          borderColor: color,
-          backgroundColor: color + '15',
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          tension: 0.1,
-          fill: false
-        };
-      });
-
-      if (brouwerChartInstance) {
-        brouwerChartInstance.destroy();
-      }
-
-      const ctx = document.getElementById('brouwerChart').getContext('2d');
-      brouwerChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: xData,
-          datasets: datasets
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false // We use our own list for legend
-            },
-            tooltip: {
-              mode: 'index',
-              intersect: false,
-              backgroundColor: isDark ? '#0f172a' : '#ffffff',
-              titleColor: isDark ? '#f8fafc' : '#0f172a',
-              bodyColor: isDark ? '#cbd5e1' : '#334155',
-              borderColor: isDark ? '#1e293b' : '#e2e8f0',
-              borderWidth: 1
-            }
-          },
-          scales: {
-            x: {
-              type: 'linear',
-              position: 'bottom',
-              title: {
-                display: true,
-                text: 'Oxygen Partial Pressure (log₁₀ pO₂)',
-                color: textColor,
-                font: { size: 11, weight: 'bold' }
-              },
-              grid: { color: gridColor },
-              ticks: { color: textColor }
-            },
-            y: {
-              title: {
-                display: true,
-                text: 'Concentration (log₁₀ Site Fraction)',
-                color: textColor,
-                font: { size: 11, weight: 'bold' }
-              },
-              grid: { color: gridColor },
-              ticks: { color: textColor },
-              min: -25,
-              max: 0
-            }
-          }
-        }
-      });
-    }
-  </script>
+  <!-- Application JavaScript logic loaded via js/app.js in head -->
 </body>
 </html>
