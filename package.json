@@ -1,0 +1,13 @@
+{
+  "name": "phd-thesis-dashboard",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Interactive PhD Thesis Dashboard: Atomistic Simulations of Fission Products in Zirconia",
+  "scripts": {
+    "build:css": "tailwindcss -i css/src/input.css -o css/tailwind.css --minify",
+    "test": "./verify.sh"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

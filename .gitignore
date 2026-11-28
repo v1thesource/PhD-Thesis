@@ -9,3 +9,6 @@
 *.gz
 *.toc
 *.DS_Store
+node_modules/
+.agents/
+tests/artifacts/

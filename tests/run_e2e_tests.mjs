@@ -9,6 +9,7 @@ import { runTier1Tests } from './tier1_features.test.mjs';
 import { runTier2Tests } from './tier2_boundaries.test.mjs';
 import { runTier3Tests } from './tier3_combinations.test.mjs';
 import { runTier4Tests } from './tier4_scenarios.test.mjs';
+import { runTier6Tests } from './tier6_enhancements.test.mjs';
 
 const colors = {
   reset: '\x1b[0m',
@@ -42,7 +43,8 @@ async function main() {
       { name: 'Tier 1: Feature Coverage (17 Features × 5 Checks)', runner: runTier1Tests, target: 85 },
       { name: 'Tier 2: Boundary & Corner Cases (17 Features × 5 Checks)', runner: runTier2Tests, target: 85 },
       { name: 'Tier 3: Cross-Feature Combinations (Pairwise)', runner: runTier3Tests, target: 17 },
-      { name: 'Tier 4: Real-World Application Scenarios (Scientific)', runner: runTier4Tests, target: 5 }
+      { name: 'Tier 4: Real-World Application Scenarios (Scientific)', runner: runTier4Tests, target: 5 },
+      { name: 'Tier 6: Enhancements, DFT Lab, Story & Web Standards', runner: runTier6Tests, target: 9 }
     ];
 
     let totalPassed = 0;

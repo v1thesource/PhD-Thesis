@@ -1,1 +1,10 @@
 theme: jekyll-theme-cayman
+exclude:
+  - node_modules
+  - tests
+  - package.json
+  - package-lock.json
+  - tailwind.config.js
+  - css/src
+  - verify.sh
+  - .agents
